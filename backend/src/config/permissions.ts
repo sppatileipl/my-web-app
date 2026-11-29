@@ -27,6 +27,13 @@ export const PERMISSIONS = [
   { code: 'equipment.import', module: 'Equipment', description: 'Import equipment and calibration from a CSV file' },
   { code: 'testmaster.view', module: 'Test Master', description: 'View test types, standards, methods and templates' },
   { code: 'testmaster.manage', module: 'Test Master', description: 'Change the test master and activate or retire templates' },
+  { code: 'jobs.view', module: 'Test Jobs', description: 'View test jobs, schedule and results' },
+  { code: 'jobs.assign', module: 'Test Jobs', description: 'Create, schedule, assign, reopen, cancel and delete test jobs' },
+  { code: 'results.enter', module: 'Test Jobs', description: 'Perform assigned tests: timer, results, files and submission' },
+  { code: 'reports.view', module: 'Reports', description: 'View test reports and download their files' },
+  { code: 'reports.prepare', module: 'Reports', description: 'Create own reports, upload revisions and submit them for review' },
+  { code: 'reports.review', module: 'Reports', description: 'Return a report under review to draft' },
+  { code: 'reports.manage_all', module: 'Reports', description: 'Edit any draft report; cancel and delete reports' },
 ] as const;
 
 export type PermissionCode = (typeof PERMISSIONS)[number]['code'];
@@ -40,11 +47,14 @@ export const ROLES: { code: string; name: string; description: string; permissio
       'requests.view_all', 'requests.comment', 'masters.view', 'masters.manage',
       'samples.view', 'samples.manage', 'samples.delete',
       'equipment.view', 'equipment.manage', 'equipment.calibrate', 'equipment.maintain',
-      'testmaster.view', 'testmaster.manage'] },
+      'testmaster.view', 'testmaster.manage', 'jobs.view', 'jobs.assign', 'results.enter',
+      'reports.view', 'reports.prepare', 'reports.review', 'reports.manage_all'] },
   { code: 'LAB_ENGINEER', name: 'Lab Engineer / Test Operator', description: 'Performs tests', permissions: ['departments.view', 'requests.view_all', 'requests.comment', 'masters.view', 'samples.view', 'samples.manage',
-    'equipment.view', 'equipment.calibrate', 'equipment.maintain', 'testmaster.view'] },
+    'equipment.view', 'equipment.calibrate', 'equipment.maintain', 'testmaster.view',
+    'jobs.view', 'results.enter', 'reports.view', 'reports.prepare'] },
   { code: 'QA_ENGINEER', name: 'QA Engineer', description: 'Reviews test results',
-    permissions: ['departments.view', 'requests.view_all', 'requests.comment', 'masters.view', 'samples.view', 'equipment.view', 'testmaster.view'] },
+    permissions: ['departments.view', 'requests.view_all', 'requests.comment', 'masters.view', 'samples.view', 'equipment.view', 'testmaster.view', 'jobs.view',
+      'reports.view', 'reports.review'] },
   { code: 'DEPT_REQUESTER', name: 'Department Requester', description: 'Raises test requests',
     permissions: ['departments.view', 'requests.view_own', 'requests.create', 'requests.comment', 'masters.view', 'samples.view'] },
   { code: 'DEPT_HEAD', name: 'Department Head', description: 'Approves department requests',
@@ -52,7 +62,7 @@ export const ROLES: { code: string; name: string; description: string; permissio
       'requests.comment', 'masters.view', 'samples.view'] },
   { code: 'AUDITOR', name: 'Auditor', description: 'Read-only oversight',
     permissions: ['users.view', 'users.view_all', 'roles.view', 'departments.view', 'audit.view',
-      'requests.view_all', 'masters.view', 'samples.view', 'equipment.view', 'testmaster.view'] },
+      'requests.view_all', 'masters.view', 'samples.view', 'equipment.view', 'testmaster.view', 'jobs.view', 'reports.view'] },
 ];
 
 /** Roles that must always belong to a department. */

@@ -242,6 +242,10 @@ export async function sampleAction(actor: AuthUser, id: number, input: z.output<
     if (!policy.sampleActions(row.status).includes(input.action)) {
       throw conflict('This action is not allowed in the current sample status');
     }
+    if (['reject', 'return', 'dispose'].includes(input.action)
+      && await db.testJob.count({ where: { sampleId: row.id, deletedAt: null, status: { in: ['SCHEDULED', 'IN_PROGRESS'] } } })) {
+      throw conflict('Submit or cancel the open test jobs of this sample first');
+    }
     const movesStock = input.action === 'store' || input.action === 'move';
     const status = policy.nextSampleStatus(input.action, !!row.storageLocation);
     const closing = policy.isClosed(status);
@@ -274,6 +278,12 @@ export async function deleteSample(actor: AuthUser, id: number, reason: string, 
     if (!policy.canDeleteSample(row.status)) throw conflict('A sample in this status cannot be deleted');
     if (await db.sample.count({ where: { retestOfId: row.id, deletedAt: null } })) {
       throw conflict('This sample has retest records and cannot be deleted');
+    }
+    if (await db.testJob.count({ where: { sampleId: row.id, deletedAt: null } })) {
+      throw conflict('This sample has test jobs and cannot be deleted');
+    }
+    if (await db.report.count({ where: { sampleId: row.id, deletedAt: null } })) {
+      throw conflict('This sample has test reports and cannot be deleted');
     }
     const before = await snapshot(db, row.id);
     const updated = await db.sample.update({ where: { id: row.id }, data: { deletedAt: new Date() } });

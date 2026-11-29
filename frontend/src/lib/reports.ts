@@ -1,0 +1,40 @@
+import { Key } from '../i18n/translations';
+import { Verdict } from './testmaster';
+
+export type ReportStatus = 'DRAFT' | 'UNDER_REVIEW' | 'APPROVED' | 'ISSUED' | 'REVISED' | 'CANCELLED';
+export interface ReportRow {
+  id: number; reportNumber: string; source: string; title: string; labReference: string | null; status: ReportStatus;
+  conclusion: Verdict | null; reportDate: string; currentVersion: number; sampleId: number; sampleCode: string;
+  sampleDescription: string; requestId: number; requestNumber: string; engineerId: number; engineerName: string;
+}
+export interface ReportMachine {
+  id: number; equipmentCode: string; name: string; certificateNumber: string | null; calibrationDueDate: string | null;
+  jobNumber?: string;
+}
+export interface ReportDetail extends ReportRow {
+  version: number; ulrNumber: string | null; remarks: string | null; returnReason: string | null;
+  cancelReason: string | null; createdBy: string; submittedBy: string | null; submittedAt: string | null;
+  jobs: { id: number; jobNumber: string; status: string; verdict: Verdict | null; testName: string;
+    templateCode: string; engineerName: string }[];
+  jobEquipment: ReportMachine[]; equipment: ReportMachine[];
+  revisions: { id: number; versionNo: number; changeNote: string; uploadedBy: string; createdAt: string;
+    files: { id: number; name: string; sizeBytes: number; sha256: string }[] }[];
+  events: { id: number; eventType: string; details: string | null; userName: string; createdAt: string }[];
+  unlinkedFailedJobs: string[]; submitBlockers: string[];
+  actions: Record<'edit' | 'upload' | 'submit' | 'returnToDraft' | 'cancel' | 'remove', boolean>;
+}
+
+export const REPORT_STATUS_LABEL: Record<ReportStatus, Key> = {
+  DRAFT: 'rsDraft', UNDER_REVIEW: 'rsReview', APPROVED: 'rsApproved', ISSUED: 'rsIssued', REVISED: 'rsRevised',
+  CANCELLED: 'rsCancelled',
+};
+export const REPORT_STATUS_STYLE: Record<ReportStatus, string> = {
+  DRAFT: 'bg-slate-100 text-slate-800', UNDER_REVIEW: 'bg-amber-100 text-amber-800',
+  APPROVED: 'bg-sky-100 text-sky-800', ISSUED: 'bg-emerald-100 text-emerald-800',
+  REVISED: 'bg-violet-100 text-violet-800', CANCELLED: 'bg-red-100 text-red-800',
+};
+export const REPORT_EVENT_LABEL: Record<string, Key> = {
+  CREATED: 'reCreated', EDITED: 'reEdited', REVISION_ADDED: 'reRevision', SUBMITTED: 'reSubmitted',
+  RETURNED: 'reReturned', CANCELLED: 'reCancelled',
+};
+export const REPORT_QUERY_KEYS = ['reports', 'report', 'report-options', 'report-sample-jobs'];

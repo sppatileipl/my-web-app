@@ -8,6 +8,7 @@ import { ACCEPTED_FILES, filesForm, showDateTime, showSize } from '../lib/reques
 import { CONDITION_LABEL, EVENT_LABEL, SampleAction, SampleDetail, SAMPLE_ACTION_LABEL } from '../lib/samples';
 import { sampleBody, SampleFields, sampleValues } from '../components/SampleFields';
 import { SampleStatusBadge } from '../components/SampleStatusBadge';
+import { ReportLinks } from '../components/ReportLinks';
 import { ErrorBox, Field, Modal } from '../components/ui';
 
 /** Target of the QR code: resolves a sample code to its page. */
@@ -142,6 +143,8 @@ export function SampleDetailPage() {
               </div>
             )}
           </section>
+
+          <ReportLinks sampleId={s.id} />
 
           <section className="card p-5">
             <h2 className="mb-3 font-semibold">{t('tracking')}</h2>

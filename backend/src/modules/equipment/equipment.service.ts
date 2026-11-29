@@ -227,6 +227,10 @@ export async function changeStatus(actor: AuthUser, id: number, input: z.output<
         where: { equipmentId: row.id, status: { in: ['SCHEDULED', 'IN_PROGRESS'] } },
       });
       if (open) throw conflict('Complete or cancel the open maintenance records before retiring this equipment');
+      const jobs = await db.testJobEquipment.count({
+        where: { equipmentId: row.id, deletedAt: null, job: { is: { deletedAt: null, status: { in: ['SCHEDULED', 'IN_PROGRESS'] } } } },
+      });
+      if (jobs) throw conflict('This equipment is assigned to open test jobs. Change those jobs before retiring it.');
     }
     const updated = await db.equipment.update({
       where: { id: row.id }, data: { status: input.status, version: { increment: 1 } },
@@ -249,6 +253,12 @@ export async function deleteEquipment(actor: AuthUser, id: number, reason: strin
       (await db.equipmentCalibration.count({ where: { equipmentId: row.id } })) +
       (await db.equipmentMaintenance.count({ where: { equipmentId: row.id } }));
     if (records) throw conflict('Equipment with calibration or maintenance records cannot be deleted. Retire it instead.');
+    if (await db.testJobEquipment.count({ where: { equipmentId: row.id } })) {
+      throw conflict('This equipment is in the test job history and cannot be deleted. Retire it instead.');
+    }
+    if (await db.reportEquipment.count({ where: { equipmentId: row.id } })) {
+      throw conflict('This equipment is named in a test report and cannot be deleted. Retire it instead.');
+    }
     const before = await snapshot(db, row.id);
     const updated = await db.equipment.update({ where: { id: row.id }, data: { deletedAt: new Date() } });
     await addEvent(db, updated, actor, 'DELETED', reason);

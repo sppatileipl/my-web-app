@@ -17,6 +17,8 @@ import { requestRoutes } from './modules/requests/requests.routes';
 import { customerRoutes, productRoutes } from './modules/masters/masters.routes';
 import { sampleRoutes } from './modules/samples/samples.routes';
 import { calibrationRoutes, equipmentRoutes, maintenanceRoutes } from './modules/equipment/equipment.routes';
+import { testJobRoutes } from './modules/testjobs/jobs.routes';
+import { reportRoutes } from './modules/reports/reports.routes';
 import { testMethodRoutes, testStandardRoutes, testTemplateRoutes, testTypeRoutes } from './modules/testmaster/testmaster.routes';
 import { openapi } from './docs/openapi';
 
@@ -52,6 +54,8 @@ api.use('/equipment', equipmentRoutes);
 api.use('/calibrations', calibrationRoutes);
 api.use('/maintenance', maintenanceRoutes);
 api.use('/test-types', testTypeRoutes);
+api.use('/test-jobs', testJobRoutes);
+api.use('/reports', reportRoutes);
 api.use('/test-standards', testStandardRoutes);
 api.use('/test-methods', testMethodRoutes);
 api.use('/test-templates', testTemplateRoutes);

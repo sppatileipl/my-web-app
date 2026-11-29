@@ -17,6 +17,11 @@ import { TestMasterPage } from './pages/TestMasterPage';
 import { TemplateDetailPage } from './pages/TemplateDetailPage';
 import { TemplateFormPage } from './pages/TemplateFormPage';
 import { MastersPage } from './pages/MastersPage';
+import { TestJobsPage } from './pages/TestJobsPage';
+import { TestJobDetailPage } from './pages/TestJobDetailPage';
+import { SchedulePage } from './pages/SchedulePage';
+import { ReportsPage } from './pages/ReportsPage';
+import { ReportDetailPage } from './pages/ReportDetailPage';
 import { ChangePasswordPage, ForgotPasswordPage, LoginPage, ResetPasswordPage } from './pages/AuthPages';
 import { HomePage } from './pages/HomePage';
 import { UsersPage } from './pages/UsersPage';
@@ -65,6 +70,11 @@ export function App() {
           <Route path="/test-master/templates/new" element={<Guard permission="testmaster.manage"><TemplateFormPage /></Guard>} />
           <Route path="/test-master/templates/:id" element={<Guard permission="testmaster.view"><TemplateDetailPage /></Guard>} />
           <Route path="/test-master/templates/:id/edit" element={<Guard permission="testmaster.manage"><TemplateFormPage /></Guard>} />
+          <Route path="/test-jobs" element={<Guard permission="jobs.view"><TestJobsPage /></Guard>} />
+          <Route path="/test-jobs/:id" element={<Guard permission="jobs.view"><TestJobDetailPage /></Guard>} />
+          <Route path="/schedule" element={<Guard permission="jobs.view"><SchedulePage /></Guard>} />
+          <Route path="/reports" element={<Guard permission="reports.view"><ReportsPage /></Guard>} />
+          <Route path="/reports/:id" element={<Guard permission="reports.view"><ReportDetailPage /></Guard>} />
           <Route path="/masters" element={<Guard permission="masters.view"><MastersPage /></Guard>} />
           <Route path="/users" element={<Guard permission="users.view"><UsersPage /></Guard>} />
           <Route path="/departments" element={<Guard permission="departments.view"><DepartmentsPage /></Guard>} />

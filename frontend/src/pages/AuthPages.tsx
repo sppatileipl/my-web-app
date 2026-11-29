@@ -10,7 +10,11 @@ function AuthShell({ title, children }: { title: string; children: ReactNode }) 
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-900 p-4">
       <div className="card w-full max-w-md p-6">
-        <div className="mb-1 text-sm font-medium text-sky-700">{t('appName')}</div>
+        <header className="mb-5 border-b border-slate-200 pb-4 text-center">
+          {/* The file is in frontend/public. Replace it there to change the logo. */}
+          <img src="/elcom-logo.png" alt="Elcom International" width={112} height={113} className="mx-auto" />
+          <div className="mt-3 text-xl font-bold text-sky-800">{t('appName')}</div>
+        </header>
         <div className="mb-5 flex items-center justify-between gap-3">
           <h1 className="text-xl font-semibold">{title}</h1>
           <LanguageSwitch />

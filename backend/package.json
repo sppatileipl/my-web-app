@@ -1,6 +1,6 @@
 {
   "name": "testlab-backend",
-  "version": "0.5.0",
+  "version": "0.7.0",
   "private": true,
   "scripts": {
     "dev": "tsx watch src/server.ts",
@@ -10,7 +10,7 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
-    "test": "tsx --test tests/rules.test.ts tests/validation.test.ts tests/requests.test.ts tests/samples.test.ts tests/equipment.test.ts tests/import.test.ts tests/evaluation.test.ts tests/testmaster.test.ts"
+    "test": "tsx --test tests/rules.test.ts tests/validation.test.ts tests/requests.test.ts tests/samples.test.ts tests/equipment.test.ts tests/import.test.ts tests/evaluation.test.ts tests/testmaster.test.ts tests/testjobs.test.ts tests/reports.test.ts"
   },
   "dependencies": {
     "@prisma/client": "^5.22.0",

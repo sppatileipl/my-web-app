@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, downloadFile, errorText } from '../lib/api';
 import { useAuth } from '../lib/auth';
+import { EquipmentUsage } from '../components/EquipmentUsage';
 import { Key } from '../i18n/translations';
 import { filesForm, showDate, showDateTime } from '../lib/requests';
 import {
@@ -197,9 +198,10 @@ export function EquipmentDetailPage() {
             </ul>
           </section>
 
+          <EquipmentUsage equipmentId={e.id} />
+
           <section className="card p-5">
-            <h2 className="mb-1 font-semibold">{t('equipmentHistory')}</h2>
-            <p className="mb-3 text-xs text-slate-500">{t('usageNote')}</p>
+            <h2 className="mb-3 font-semibold">{t('equipmentHistory')}</h2>
             <ol className="space-y-4 border-l-2 border-slate-200 pl-4">
               {e.events.map((ev) => (
                 <li key={ev.id} className="text-sm">

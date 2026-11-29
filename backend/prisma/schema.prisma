@@ -94,6 +94,20 @@ model User {
   equipmentEvents      EquipmentEvent[]
   templatesCreated   TestTemplate[] @relation("TemplateCreator")
   templatesActivated TestTemplate[] @relation("TemplateActivator")
+  jobsAsEngineer TestJob[] @relation("JobEngineer")
+  jobsSubmitted TestJob[] @relation("JobSubmitter")
+  jobsCreated TestJob[] @relation("JobCreator")
+  resultsEntered TestResult[] @relation("ResultEnterer")
+  jobLogs TestJobLog[] @relation("JobLogCreator")
+  timersStarted TestJobTimeEntry[] @relation("TimerStarter")
+  timersStopped TestJobTimeEntry[] @relation("TimerStopper")
+  resultFiles ResultAttachment[] @relation("ResultFileUploader")
+  jobEvents TestJobEvent[] @relation("JobEventPerformer")
+  reportsAsEngineer Report[] @relation("ReportEngineer")
+  reportsSubmitted Report[] @relation("ReportSubmitter")
+  reportsCreated Report[] @relation("ReportCreator")
+  reportVersions ReportVersion[] @relation("ReportVersionUploader")
+  reportEvents ReportEvent[] @relation("ReportEventPerformer")
   @@map("users")
 }
 
@@ -206,6 +220,7 @@ model TestRequest {
   approvals         Approval[]
   history           RequestStatusHistory[]
   samples           Sample[]
+  reports Report[]
   @@map("test_requests")
 }
 
@@ -302,6 +317,8 @@ model Sample {
   retests         Sample[]           @relation("SampleRetest")
   attachments     SampleAttachment[]
   events          SampleEvent[]
+  testJobs TestJob[]
+  reports Report[]
   @@map("samples")
 }
 
@@ -369,6 +386,8 @@ model Equipment {
   calibrations              EquipmentCalibration[]
   maintenance               EquipmentMaintenance[]
   events                    EquipmentEvent[]
+  testJobUse TestJobEquipment[]
+  reportUse ReportEquipment[]
   @@map("equipment")
 }
 
@@ -513,6 +532,7 @@ model TestTemplate {
   creator            User                    @relation("TemplateCreator", fields: [createdBy], references: [id])
   activator          User?                   @relation("TemplateActivator", fields: [activatedBy], references: [id])
   parameters         TestTemplateParameter[]
+  testJobs TestJob[]
   @@unique([code, revision])
   @@map("test_templates")
 }
@@ -540,4 +560,281 @@ model TestTemplateParameter {
   @@unique([templateId, paramKey])
   @@unique([templateId, sortOrder])
   @@map("test_template_parameters")
+}
+
+model TestJobCounter {
+  lastNumber Int @map("last_number")
+  year Int @id
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  @@map("test_job_counters")
+}
+
+model TestJob {
+  id BigInt @id @default(autoincrement())
+  jobNumber String @unique @map("job_number") @db.VarChar(20)
+  sampleId BigInt @map("sample_id")
+  templateId BigInt @map("template_id")
+  engineerId BigInt @map("engineer_id")
+  plannedStart DateTime @map("planned_start") @db.Date
+  plannedEnd DateTime @map("planned_end") @db.Date
+  instructions String? @db.VarChar(2000)
+  status String @default("SCHEDULED") @db.VarChar(12)
+  rowLabels Json @map("row_labels") @default("[]")
+  verdict String? @db.VarChar(12)
+  remarks String? @db.VarChar(2000)
+  calibrationLapsed Boolean @map("calibration_lapsed") @default(false)
+  startedAt DateTime? @map("started_at") @db.Timestamptz(6)
+  submittedAt DateTime? @map("submitted_at") @db.Timestamptz(6)
+  submittedBy BigInt? @map("submitted_by")
+  cancelReason String? @map("cancel_reason") @db.VarChar(500)
+  version Int @default(1)
+  createdBy BigInt @map("created_by")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+  sample Sample @relation(fields: [sampleId], references: [id])
+  template TestTemplate @relation(fields: [templateId], references: [id])
+  engineer User @relation("JobEngineer", fields: [engineerId], references: [id])
+  submitter User? @relation("JobSubmitter", fields: [submittedBy], references: [id])
+  creator User @relation("JobCreator", fields: [createdBy], references: [id])
+  equipment TestJobEquipment[]
+  parameters TestParameter[]
+  results TestResult[]
+  logs TestJobLog[]
+  timeEntries TestJobTimeEntry[]
+  attachments ResultAttachment[]
+  events TestJobEvent[]
+  reportLinks ReportJob[]
+  @@map("test_jobs")
+}
+
+model TestJobEquipment {
+  id BigInt @id @default(autoincrement())
+  jobId BigInt @map("job_id")
+  equipmentId BigInt @map("equipment_id")
+  certificateNumber String? @map("certificate_number") @db.VarChar(100)
+  calibrationDate DateTime? @map("calibration_date") @db.Date
+  calibrationDueDate DateTime? @map("calibration_due_date") @db.Date
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+  job TestJob @relation(fields: [jobId], references: [id])
+  equipment Equipment @relation(fields: [equipmentId], references: [id])
+  @@map("test_job_equipment")
+}
+
+model TestParameter {
+  id BigInt @id @default(autoincrement())
+  jobId BigInt @map("job_id")
+  paramKey String @map("param_key") @db.VarChar(30)
+  name String @db.VarChar(200)
+  clauseNo String? @map("clause_no") @db.VarChar(40)
+  specification String? @db.VarChar(2000)
+  kind String @db.VarChar(12)
+  scope String @db.VarChar(6)
+  unit String? @db.VarChar(30)
+  decimals Int? @db.SmallInt
+  minValue Decimal? @map("min_value") @db.Decimal(20, 6)
+  maxValue Decimal? @map("max_value") @db.Decimal(20, 6)
+  nominalValue Decimal? @map("nominal_value") @db.Decimal(20, 6)
+  formula String? @db.VarChar(300)
+  required Boolean
+  sortOrder Int @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  job TestJob @relation(fields: [jobId], references: [id])
+  results TestResult[]
+  @@unique([jobId, paramKey])
+  @@map("test_parameters")
+}
+
+model TestResult {
+  id BigInt @id @default(autoincrement())
+  jobId BigInt @map("job_id")
+  parameterId BigInt @map("parameter_id")
+  rowLabel String? @map("row_label") @db.VarChar(60)
+  valueText String? @map("value_text") @db.VarChar(500)
+  enteredVerdict String? @map("entered_verdict") @db.VarChar(12)
+  displayValue String? @map("display_value") @db.VarChar(500)
+  verdict String? @db.VarChar(12)
+  enteredBy BigInt @map("entered_by")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+  job TestJob @relation(fields: [jobId], references: [id])
+  parameter TestParameter @relation(fields: [parameterId], references: [id])
+  enterer User @relation("ResultEnterer", fields: [enteredBy], references: [id])
+  @@map("test_results")
+}
+
+model TestJobLog {
+  id BigInt @id @default(autoincrement())
+  jobId BigInt @map("job_id")
+  loggedOn DateTime @map("logged_on") @db.Date
+  counter BigInt?
+  condition String @db.VarChar(6)
+  remarks String @db.VarChar(500)
+  createdBy BigInt @map("created_by")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+  job TestJob @relation(fields: [jobId], references: [id])
+  creator User @relation("JobLogCreator", fields: [createdBy], references: [id])
+  @@map("test_job_logs")
+}
+
+model TestJobTimeEntry {
+  id BigInt @id @default(autoincrement())
+  jobId BigInt @map("job_id")
+  startedAt DateTime @map("started_at") @db.Timestamptz(6)
+  stoppedAt DateTime? @map("stopped_at") @db.Timestamptz(6)
+  startedBy BigInt @map("started_by")
+  stoppedBy BigInt? @map("stopped_by")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  job TestJob @relation(fields: [jobId], references: [id])
+  starter User @relation("TimerStarter", fields: [startedBy], references: [id])
+  stopper User? @relation("TimerStopper", fields: [stoppedBy], references: [id])
+  @@map("test_job_time_entries")
+}
+
+model ResultAttachment {
+  id BigInt @id @default(autoincrement())
+  jobId BigInt @map("job_id")
+  category String @db.VarChar(10)
+  originalName String @map("original_name") @db.VarChar(200)
+  storedName String @unique @map("stored_name") @db.VarChar(60)
+  mimeType String @map("mime_type") @db.VarChar(100)
+  sizeBytes Int @map("size_bytes")
+  sha256 String @db.Char(64)
+  uploadedBy BigInt @map("uploaded_by")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+  job TestJob @relation(fields: [jobId], references: [id])
+  uploader User @relation("ResultFileUploader", fields: [uploadedBy], references: [id])
+  @@map("result_attachments")
+}
+
+model TestJobEvent {
+  id BigInt @id @default(autoincrement())
+  jobId BigInt @map("job_id")
+  eventType String @map("event_type") @db.VarChar(20)
+  details String? @db.VarChar(1000)
+  performedBy BigInt @map("performed_by")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  job TestJob @relation(fields: [jobId], references: [id])
+  performer User @relation("JobEventPerformer", fields: [performedBy], references: [id])
+  @@map("test_job_events")
+}
+
+model ReportCounter {
+  lastNumber Int @map("last_number")
+  year Int @id
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  @@map("report_counters")
+}
+
+model Report {
+  id BigInt @id @default(autoincrement())
+  reportNumber String @unique @map("report_number") @db.VarChar(20)
+  source String @default("MANUAL") @db.VarChar(8)
+  requestId BigInt @map("request_id")
+  sampleId BigInt @map("sample_id")
+  engineerId BigInt @map("engineer_id")
+  title String @db.VarChar(200)
+  labReference String? @map("lab_reference") @db.VarChar(60)
+  ulrNumber String? @map("ulr_number") @db.VarChar(40)
+  reportDate DateTime @map("report_date") @db.Date
+  conclusion String? @db.VarChar(12)
+  remarks String? @db.VarChar(2000)
+  status String @default("DRAFT") @db.VarChar(12)
+  currentVersion Int @default(0) @map("current_version")
+  firstSubmittedAt DateTime? @map("first_submitted_at") @db.Timestamptz(6)
+  submittedAt DateTime? @map("submitted_at") @db.Timestamptz(6)
+  submittedBy BigInt? @map("submitted_by")
+  returnReason String? @map("return_reason") @db.VarChar(500)
+  cancelReason String? @map("cancel_reason") @db.VarChar(500)
+  version Int @default(1)
+  createdBy BigInt @map("created_by")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+  request TestRequest @relation(fields: [requestId], references: [id])
+  sample Sample @relation(fields: [sampleId], references: [id])
+  engineer User @relation("ReportEngineer", fields: [engineerId], references: [id])
+  submitter User? @relation("ReportSubmitter", fields: [submittedBy], references: [id])
+  creator User @relation("ReportCreator", fields: [createdBy], references: [id])
+  jobs ReportJob[]
+  equipment ReportEquipment[]
+  revisions ReportVersion[]
+  events ReportEvent[]
+  @@map("reports")
+}
+
+model ReportJob {
+  id BigInt @id @default(autoincrement())
+  reportId BigInt @map("report_id")
+  jobId BigInt @map("job_id")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+  report Report @relation(fields: [reportId], references: [id])
+  job TestJob @relation(fields: [jobId], references: [id])
+  @@map("report_jobs")
+}
+
+model ReportEquipment {
+  id BigInt @id @default(autoincrement())
+  reportId BigInt @map("report_id")
+  equipmentId BigInt @map("equipment_id")
+  certificateNumber String? @map("certificate_number") @db.VarChar(100)
+  calibrationDueDate DateTime? @map("calibration_due_date") @db.Date
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+  report Report @relation(fields: [reportId], references: [id])
+  equipment Equipment @relation(fields: [equipmentId], references: [id])
+  @@map("report_equipment")
+}
+
+model ReportVersion {
+  id BigInt @id @default(autoincrement())
+  reportId BigInt @map("report_id")
+  versionNo Int @map("version_no")
+  changeNote String @map("change_note") @db.VarChar(500)
+  uploadedBy BigInt @map("uploaded_by")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  report Report @relation(fields: [reportId], references: [id])
+  uploader User @relation("ReportVersionUploader", fields: [uploadedBy], references: [id])
+  files ReportVersionFile[]
+  @@unique([reportId, versionNo])
+  @@map("report_versions")
+}
+
+model ReportVersionFile {
+  id BigInt @id @default(autoincrement())
+  reportVersionId BigInt @map("report_version_id")
+  originalName String @map("original_name") @db.VarChar(200)
+  storedName String @unique @map("stored_name") @db.VarChar(60)
+  mimeType String @map("mime_type") @db.VarChar(100)
+  sizeBytes Int @map("size_bytes")
+  sha256 String @db.Char(64)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  revision ReportVersion @relation(fields: [reportVersionId], references: [id])
+  @@map("report_version_files")
+}
+
+model ReportEvent {
+  id BigInt @id @default(autoincrement())
+  reportId BigInt @map("report_id")
+  eventType String @map("event_type") @db.VarChar(20)
+  details String? @db.VarChar(1000)
+  performedBy BigInt @map("performed_by")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  report Report @relation(fields: [reportId], references: [id])
+  performer User @relation("ReportEventPerformer", fields: [performedBy], references: [id])
+  @@map("report_events")
 }
