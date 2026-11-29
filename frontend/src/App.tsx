@@ -1,0 +1,69 @@
+import { ReactNode } from 'react';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { useAuth } from './lib/auth';
+import { Layout, REQUEST_VIEW } from './components/Layout';
+import { RequestsPage } from './pages/RequestsPage';
+import { RequestFormPage } from './pages/RequestFormPage';
+import { RequestDetailPage } from './pages/RequestDetailPage';
+import { SamplesPage } from './pages/SamplesPage';
+import { SampleRegisterPage } from './pages/SampleRegisterPage';
+import { SampleCodePage, SampleDetailPage } from './pages/SampleDetailPage';
+import { EquipmentPage } from './pages/EquipmentPage';
+import { EquipmentCodePage, EquipmentDetailPage } from './pages/EquipmentDetailPage';
+import { CalibrationPage } from './pages/CalibrationPage';
+import { MaintenancePage } from './pages/MaintenancePage';
+import { MastersPage } from './pages/MastersPage';
+import { ChangePasswordPage, ForgotPasswordPage, LoginPage, ResetPasswordPage } from './pages/AuthPages';
+import { HomePage } from './pages/HomePage';
+import { UsersPage } from './pages/UsersPage';
+import { DepartmentsPage } from './pages/DepartmentsPage';
+import { RolesPage } from './pages/RolesPage';
+
+/** UI guard only; the API enforces every permission independently. */
+function Guard({ permission, children }: { permission: string | string[]; children: ReactNode }) {
+  const { can, t } = useAuth();
+  return [permission].flat().some(can) ? <>{children}</> : <div className="card p-6">{t('notAllowed')}</div>;
+}
+
+export function App() {
+  const { user, ready, t } = useAuth();
+  if (!ready) return <div className="p-8 text-center text-slate-500">{t('loading')}</div>;
+
+  return (
+    <Routes>
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
+      {!user ? (
+        <>
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          {/* No redirect: a scanned sample link opens after sign-in. */}
+          <Route path="*" element={<LoginPage />} />
+        </>
+      ) : user.mustChangePassword ? (
+        <Route path="*" element={<ChangePasswordPage />} />
+      ) : (
+        <Route element={<Layout />}>
+          <Route index element={<HomePage />} />
+          <Route path="/requests" element={<Guard permission={REQUEST_VIEW}><RequestsPage /></Guard>} />
+          <Route path="/requests/new" element={<Guard permission="requests.create"><RequestFormPage /></Guard>} />
+          <Route path="/requests/:id" element={<Guard permission={REQUEST_VIEW}><RequestDetailPage /></Guard>} />
+          <Route path="/requests/:id/edit" element={<Guard permission="requests.create"><RequestFormPage /></Guard>} />
+          <Route path="/samples" element={<Guard permission="samples.view"><SamplesPage /></Guard>} />
+          <Route path="/samples/new" element={<Guard permission="samples.manage"><SampleRegisterPage /></Guard>} />
+          <Route path="/samples/code/:code" element={<Guard permission="samples.view"><SampleCodePage /></Guard>} />
+          <Route path="/samples/:id" element={<Guard permission="samples.view"><SampleDetailPage /></Guard>} />
+          <Route path="/equipment" element={<Guard permission="equipment.view"><EquipmentPage /></Guard>} />
+          <Route path="/equipment/code/:code" element={<Guard permission="equipment.view"><EquipmentCodePage /></Guard>} />
+          <Route path="/equipment/:id" element={<Guard permission="equipment.view"><EquipmentDetailPage /></Guard>} />
+          <Route path="/calibration" element={<Guard permission="equipment.view"><CalibrationPage /></Guard>} />
+          <Route path="/maintenance" element={<Guard permission="equipment.view"><MaintenancePage /></Guard>} />
+          <Route path="/masters" element={<Guard permission="masters.view"><MastersPage /></Guard>} />
+          <Route path="/users" element={<Guard permission="users.view"><UsersPage /></Guard>} />
+          <Route path="/departments" element={<Guard permission="departments.view"><DepartmentsPage /></Guard>} />
+          <Route path="/roles" element={<Guard permission="roles.view"><RolesPage /></Guard>} />
+          <Route path="/change-password" element={<ChangePasswordPage />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Route>
+      )}
+    </Routes>
+  );
+}

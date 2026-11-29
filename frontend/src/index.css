@@ -1,0 +1,23 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base { body { @apply bg-slate-100 text-slate-900 antialiased; } }
+@layer components {
+  .btn { @apply inline-flex items-center justify-center rounded-md px-4 py-2 text-sm font-medium transition disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-600; }
+  .btn-primary { @apply btn bg-sky-700 text-white hover:bg-sky-800; }
+  .btn-secondary { @apply btn border border-slate-300 bg-white text-slate-700 hover:bg-slate-50; }
+  .btn-danger { @apply btn bg-red-700 text-white hover:bg-red-800; }
+  .link-btn { @apply text-sm font-medium text-sky-700 hover:underline; }
+  .input { @apply w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-sky-600 focus:outline-none focus:ring-1 focus:ring-sky-600; }
+  .card { @apply rounded-lg border border-slate-200 bg-white shadow-sm; }
+  .th { @apply px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500; }
+  .td { @apply px-4 py-3 text-sm; }
+}
+
+/* Printing a sample label: only the label is visible. */
+@media print {
+  body.printing-label * { visibility: hidden; }
+  body.printing-label #print-label, body.printing-label #print-label * { visibility: visible; }
+  body.printing-label #print-label { position: fixed; top: 0; left: 0; width: 60mm; border: none; }
+}
