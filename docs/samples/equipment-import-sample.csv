@@ -1,0 +1,7 @@
+﻿equipment_id,name,category,make,model,serial_number,location,range_accuracy,commissioned_on,calibration_required,calibration_interval_months,maintenance_interval_months,remarks,calibration_date,next_due_date,result,calibration_type,calibrated_by,certificate_number,reference_standard,calibration_remarks
+IMP-DEMO-01,Insulation Resistance Tester (demo),Electrical,Demo Make,Demo Model,DEMO-SN-01,Demo Bench 1,,,Yes,12,6,DEMO DATA - not a real machine,01-10-2026,,Pass,External,Demo Calibration Agency (not real),DEMO-CERT-01,,
+IMP-DEMO-02,High Voltage Tester (demo),Electrical,Demo Make,Demo Model,DEMO-SN-02,Demo Bench 2,,,Yes,12,6,DEMO DATA - not a real machine,15-12-2025,,Pass,External,Demo Calibration Agency (not real),DEMO-CERT-02,,
+IMP-DEMO-03,Digital Multimeter (demo),Electrical,Demo Make,Demo Model,DEMO-SN-03,Demo Bench 3,,,Yes,12,6,DEMO DATA - not a real machine,01-10-2025,,Pass,External,Demo Calibration Agency (not real),DEMO-CERT-03,,
+IMP-DEMO-04,Environmental Chamber (demo),Environmental,Demo Make,Demo Model,DEMO-SN-04,Demo Bench 4,,,Yes,12,6,DEMO DATA - not a real machine,10-11-2026,,Fail,External,Demo Calibration Agency (not real),DEMO-CERT-04,,Demo: temperature out of tolerance
+IMP-DEMO-05,Vibration Table (demo),Mechanical,Demo Make,Demo Model,DEMO-SN-05,Demo Bench 5,,,Yes,12,6,DEMO DATA - not a real machine,,,,,,,,
+IMP-DEMO-06,Work Bench Fixture (demo),General,Demo Make,Demo Model,DEMO-SN-06,Demo Bench 6,,,No,,6,DEMO DATA - not a real machine,,,,,,,,

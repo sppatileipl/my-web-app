@@ -17,6 +17,7 @@ import { requestRoutes } from './modules/requests/requests.routes';
 import { customerRoutes, productRoutes } from './modules/masters/masters.routes';
 import { sampleRoutes } from './modules/samples/samples.routes';
 import { calibrationRoutes, equipmentRoutes, maintenanceRoutes } from './modules/equipment/equipment.routes';
+import { testMethodRoutes, testStandardRoutes, testTemplateRoutes, testTypeRoutes } from './modules/testmaster/testmaster.routes';
 import { openapi } from './docs/openapi';
 
 export const app = express();
@@ -50,6 +51,10 @@ api.use('/samples', sampleRoutes);
 api.use('/equipment', equipmentRoutes);
 api.use('/calibrations', calibrationRoutes);
 api.use('/maintenance', maintenanceRoutes);
+api.use('/test-types', testTypeRoutes);
+api.use('/test-standards', testStandardRoutes);
+api.use('/test-methods', testMethodRoutes);
+api.use('/test-templates', testTemplateRoutes);
 app.use('/api/v1', api);
 
 app.use((_req, _res, next) => next(notFound('Endpoint')));

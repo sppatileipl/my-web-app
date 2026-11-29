@@ -92,6 +92,8 @@ model User {
   calibrationsVoided   EquipmentCalibration[] @relation("CalibrationVoider")
   maintenanceCreated   EquipmentMaintenance[]
   equipmentEvents      EquipmentEvent[]
+  templatesCreated   TestTemplate[] @relation("TemplateCreator")
+  templatesActivated TestTemplate[] @relation("TemplateActivator")
   @@map("users")
 }
 
@@ -150,6 +152,7 @@ model Customer {
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
   testRequests  TestRequest[]
+  testStandards TestStandard[]
   @@map("customers")
 }
 
@@ -435,4 +438,106 @@ model EquipmentEvent {
   equipment   Equipment @relation(fields: [equipmentId], references: [id])
   performer   User      @relation(fields: [performedBy], references: [id])
   @@map("equipment_events")
+}
+
+model TestType {
+  id          BigInt       @id @default(autoincrement())
+  code        String       @db.VarChar(20)
+  name        String       @db.VarChar(160)
+  discipline  String       @db.VarChar(80)
+  description String?      @db.VarChar(1000)
+  status      String       @default("ACTIVE") @db.VarChar(10)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+  methods     TestMethod[]
+  @@map("test_types")
+}
+
+model TestStandard {
+  id         BigInt       @id @default(autoincrement())
+  code       String       @db.VarChar(60)
+  body       String       @db.VarChar(10)
+  title      String       @db.VarChar(250)
+  edition    String?      @db.VarChar(40)
+  customerId BigInt?      @map("customer_id")
+  status     String       @default("ACTIVE") @db.VarChar(10)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+  customer   Customer?    @relation(fields: [customerId], references: [id])
+  methods    TestMethod[]
+  @@map("test_standards")
+}
+
+model TestMethod {
+  id             BigInt         @id @default(autoincrement())
+  code           String         @db.VarChar(30)
+  name           String         @db.VarChar(200)
+  testTypeId     BigInt         @map("test_type_id")
+  standardId     BigInt?        @map("standard_id")
+  clauseNo       String?        @map("clause_no") @db.VarChar(40)
+  sopReference   String?        @map("sop_reference") @db.VarChar(120)
+  description    String?        @db.VarChar(4000)
+  estimatedHours Decimal?       @map("estimated_hours") @db.Decimal(7, 2)
+  status         String         @default("ACTIVE") @db.VarChar(10)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+  testType       TestType       @relation(fields: [testTypeId], references: [id])
+  standard       TestStandard?  @relation(fields: [standardId], references: [id])
+  templates      TestTemplate[]
+  @@map("test_methods")
+}
+
+model TestTemplate {
+  id                 BigInt                  @id @default(autoincrement())
+  code               String                  @db.VarChar(30)
+  revision           Int
+  name               String                  @db.VarChar(200)
+  methodId           BigInt                  @map("method_id")
+  layout             String                  @db.VarChar(10)
+  status             String                  @default("DRAFT") @db.VarChar(10)
+  procedureText      String?                 @map("procedure_text") @db.VarChar(4000)
+  acceptanceCriteria String?                 @map("acceptance_criteria") @db.VarChar(2000)
+  rowHeading         String                  @map("row_heading") @db.VarChar(60)
+  defaultRows        String?                 @map("default_rows") @db.VarChar(2000)
+  version            Int                     @default(1)
+  createdBy          BigInt                  @map("created_by")
+  activatedBy        BigInt?                 @map("activated_by")
+  activatedAt        DateTime?               @map("activated_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+  method             TestMethod              @relation(fields: [methodId], references: [id])
+  creator            User                    @relation("TemplateCreator", fields: [createdBy], references: [id])
+  activator          User?                   @relation("TemplateActivator", fields: [activatedBy], references: [id])
+  parameters         TestTemplateParameter[]
+  @@unique([code, revision])
+  @@map("test_templates")
+}
+
+model TestTemplateParameter {
+  id            BigInt       @id @default(autoincrement())
+  templateId    BigInt       @map("template_id")
+  paramKey      String       @map("param_key") @db.VarChar(30)
+  name          String       @db.VarChar(200)
+  clauseNo      String?      @map("clause_no") @db.VarChar(40)
+  specification String?      @db.VarChar(2000)
+  kind          String       @db.VarChar(12)
+  scope         String       @default("ROW") @db.VarChar(6)
+  unit          String?      @db.VarChar(30)
+  decimals      Int?         @db.SmallInt
+  minValue      Decimal?     @map("min_value") @db.Decimal(20, 6)
+  maxValue      Decimal?     @map("max_value") @db.Decimal(20, 6)
+  nominalValue  Decimal?     @map("nominal_value") @db.Decimal(20, 6)
+  formula       String?      @db.VarChar(300)
+  required      Boolean      @default(true)
+  sortOrder     Int          @map("sort_order")
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  template      TestTemplate @relation(fields: [templateId], references: [id])
+  @@unique([templateId, paramKey])
+  @@unique([templateId, sortOrder])
+  @@map("test_template_parameters")
 }

@@ -129,6 +129,7 @@ export const usableQuery = z.object({
   on: isoDate.refine((v) => v >= todayInIndia(), 'Use today or a later date').optional(),
 });
 export const codeParam = z.object({ code: z.string().trim().toUpperCase().regex(EQUIPMENT_CODE, 'Invalid equipment code') });
+export const importQuery = z.object({ sha256: z.string().regex(/^[0-9a-f]{64}$/, 'Preview the file first') });
 export const recordParams = z.object({
   id: z.coerce.number().int().positive(),
   recordId: z.coerce.number().int().positive(),

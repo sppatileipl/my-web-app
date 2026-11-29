@@ -6,6 +6,7 @@ import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import 'dotenv/config';
 import { PERMISSIONS, ROLES, SUPER_ADMIN, grantsToApply } from '../src/config/permissions';
+import { SEED_METHODS, SEED_STANDARDS, SEED_TEMPLATES, SEED_TYPES } from './test-master-seed';
 import { passwordSchema } from '../src/lib/password-policy';
 
 const prisma = new PrismaClient();
@@ -36,6 +37,51 @@ const SAMPLE_EQUIPMENT: [string, string, string, number | null, number | null][]
   ['DEMO-ENV-01', 'Temperature and Humidity Chamber', 'Environmental', 12, 3],
   ['DEMO-VIB-01', 'Vibration Test System', 'Mechanical', 12, 6],
 ];
+
+/**
+ * Adds missing test types, standards, methods and draft templates. A code that was ever
+ * used is skipped, so edited or deleted records are not recreated.
+ */
+async function seedTestMaster() {
+  // Templates need an author.
+  const author = await prisma.user.findFirst({ where: { role: { code: SUPER_ADMIN }, deletedAt: null }, orderBy: { id: 'asc' } });
+  if (!author) return;
+  const same = (code: string) => ({ equals: code, mode: 'insensitive' as const });
+  await prisma.$transaction(async (db) => {
+    for (const [code, name, discipline] of SEED_TYPES) {
+      if (!(await db.testType.findFirst({ where: { code: same(code) } }))) await db.testType.create({ data: { code, name, discipline } });
+    }
+    for (const [code, body, title] of SEED_STANDARDS) {
+      if (!(await db.testStandard.findFirst({ where: { code: same(code) } }))) await db.testStandard.create({ data: { code, body, title } });
+    }
+    for (const [code, name, typeCode, standardCode] of SEED_METHODS) {
+      if (await db.testMethod.findFirst({ where: { code: same(code) } })) continue;
+      const type = await db.testType.findFirst({ where: { code: typeCode, deletedAt: null } });
+      if (!type) continue;
+      const standard = standardCode ? await db.testStandard.findFirst({ where: { code: standardCode, deletedAt: null } }) : null;
+      await db.testMethod.create({ data: { code, name, testTypeId: type.id, standardId: standard?.id ?? null } });
+    }
+    for (const t of SEED_TEMPLATES) {
+      if (await db.testTemplate.findFirst({ where: { code: t.code } })) continue;
+      const method = await db.testMethod.findFirst({ where: { code: t.method, deletedAt: null } });
+      if (!method) continue;
+      const row = await db.testTemplate.create({
+        data: {
+          code: t.code, revision: 1, name: t.name, methodId: method.id, layout: t.layout, rowHeading: t.rowHeading,
+          defaultRows: t.defaultRows.join('\n'), procedureText: t.procedureText, createdBy: author.id,
+        },
+      });
+      await db.testTemplateParameter.createMany({
+        data: t.parameters.map((p, sortOrder) => ({
+          templateId: row.id, sortOrder, paramKey: p.key, name: p.name, clauseNo: p.clauseNo,
+          specification: p.specification, kind: p.kind, scope: p.scope, unit: p.unit, decimals: p.decimals,
+          minValue: p.min, maxValue: p.max, nominalValue: p.nominal, formula: p.formula, required: p.required,
+        })),
+      });
+      console.log(`Created draft test template ${t.code}`);
+    }
+  }, { timeout: 60_000 });
+}
 
 async function main() {
   // One transaction: a half-finished run must not hide which permissions are new.
@@ -100,6 +146,7 @@ async function main() {
       console.log(`Created demo equipment ${equipmentCode}`);
     }
   }
+  await seedTestMaster();
   console.log('Seed complete.');
 }
 

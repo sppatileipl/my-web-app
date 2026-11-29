@@ -1,5 +1,8 @@
 # Testing
 
+## Phase 5A
+See the verification and acceptance tests in `docs/PHASE5A.md`.
+
 ## Phase 4: run where it was written
 - Phase 4 migration applied on a PostgreSQL 16 database holding earlier data. 22 equipment checks passed
   (valid rows accepted, invalid rows blocked, earlier sample row intact).

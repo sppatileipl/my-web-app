@@ -10,8 +10,12 @@ import { SampleRegisterPage } from './pages/SampleRegisterPage';
 import { SampleCodePage, SampleDetailPage } from './pages/SampleDetailPage';
 import { EquipmentPage } from './pages/EquipmentPage';
 import { EquipmentCodePage, EquipmentDetailPage } from './pages/EquipmentDetailPage';
+import { EquipmentImportPage } from './pages/EquipmentImportPage';
 import { CalibrationPage } from './pages/CalibrationPage';
 import { MaintenancePage } from './pages/MaintenancePage';
+import { TestMasterPage } from './pages/TestMasterPage';
+import { TemplateDetailPage } from './pages/TemplateDetailPage';
+import { TemplateFormPage } from './pages/TemplateFormPage';
 import { MastersPage } from './pages/MastersPage';
 import { ChangePasswordPage, ForgotPasswordPage, LoginPage, ResetPasswordPage } from './pages/AuthPages';
 import { HomePage } from './pages/HomePage';
@@ -52,10 +56,15 @@ export function App() {
           <Route path="/samples/code/:code" element={<Guard permission="samples.view"><SampleCodePage /></Guard>} />
           <Route path="/samples/:id" element={<Guard permission="samples.view"><SampleDetailPage /></Guard>} />
           <Route path="/equipment" element={<Guard permission="equipment.view"><EquipmentPage /></Guard>} />
+          <Route path="/equipment/import" element={<Guard permission="equipment.import"><EquipmentImportPage /></Guard>} />
           <Route path="/equipment/code/:code" element={<Guard permission="equipment.view"><EquipmentCodePage /></Guard>} />
           <Route path="/equipment/:id" element={<Guard permission="equipment.view"><EquipmentDetailPage /></Guard>} />
           <Route path="/calibration" element={<Guard permission="equipment.view"><CalibrationPage /></Guard>} />
           <Route path="/maintenance" element={<Guard permission="equipment.view"><MaintenancePage /></Guard>} />
+          <Route path="/test-master" element={<Guard permission="testmaster.view"><TestMasterPage /></Guard>} />
+          <Route path="/test-master/templates/new" element={<Guard permission="testmaster.manage"><TemplateFormPage /></Guard>} />
+          <Route path="/test-master/templates/:id" element={<Guard permission="testmaster.view"><TemplateDetailPage /></Guard>} />
+          <Route path="/test-master/templates/:id/edit" element={<Guard permission="testmaster.manage"><TemplateFormPage /></Guard>} />
           <Route path="/masters" element={<Guard permission="masters.view"><MastersPage /></Guard>} />
           <Route path="/users" element={<Guard permission="users.view"><UsersPage /></Guard>} />
           <Route path="/departments" element={<Guard permission="departments.view"><DepartmentsPage /></Guard>} />

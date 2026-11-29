@@ -13,6 +13,7 @@ export const NAV: { to: string; label: Key; anyOf?: string[] }[] = [
   { to: '/equipment', label: 'equipment', anyOf: ['equipment.view'] },
   { to: '/calibration', label: 'calibration', anyOf: ['equipment.view'] },
   { to: '/maintenance', label: 'maintenance', anyOf: ['equipment.view'] },
+  { to: '/test-master', label: 'testMaster', anyOf: ['testmaster.view'] },
   { to: '/masters', label: 'masters', anyOf: ['masters.view'] },
   { to: '/users', label: 'users', anyOf: ['users.view'] },
   { to: '/departments', label: 'departments', anyOf: ['departments.view'] },

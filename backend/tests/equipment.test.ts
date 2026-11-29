@@ -146,7 +146,7 @@ test('each maintenance action requires its record fields', () => {
 });
 
 test('equipment permissions by role', () => {
-  assert.equal(PERMISSIONS.filter((x) => x.code.startsWith('equipment.')).length, 4);
+  assert.equal(PERMISSIONS.filter((x) => x.code.startsWith('equipment.')).length, 5);
   assert.ok(grants('LAB_MANAGER').includes('equipment.manage'));
   assert.ok(grants('LAB_ENGINEER').includes('equipment.calibrate'));
   assert.equal(grants('LAB_ENGINEER').includes('equipment.manage'), false);

@@ -6,12 +6,15 @@ import { receiveFiles } from '../requests/upload';
 import * as equipment from './equipment.service';
 import * as calibrations from './calibrations.service';
 import * as maintenance from './maintenance.service';
+import * as imports from './import.service';
+import { receiveCsv } from './import.upload';
 import * as v from './equipment.validation';
 
 const view = requirePermission('equipment.view');
 const manage = requirePermission('equipment.manage');
 const calibrate = requirePermission('equipment.calibrate');
 const maintain = requirePermission('equipment.maintain');
+const bulkImport = requirePermission('equipment.import');
 const idOf = (req: Request) => parse(idParam, req.params).id;
 const recordOf = (req: Request) => parse(v.recordParams, req.params);
 
@@ -46,6 +49,13 @@ equipmentRoutes.get('/usable', view, asyncHandler(async (req, res) => {
 }));
 equipmentRoutes.get('/by-code/:code', view, asyncHandler(async (req, res) => {
   res.json({ data: await equipment.findByCode(parse(v.codeParam, req.params).code) });
+}));
+equipmentRoutes.post('/import/preview', view, bulkImport, receiveCsv, asyncHandler(async (req, res) => {
+  res.json({ data: await imports.previewImport(req.file!) });
+}));
+equipmentRoutes.post('/import', view, bulkImport, receiveCsv, asyncHandler(async (req, res) => {
+  const { sha256 } = parse(v.importQuery, req.query);
+  res.status(201).json({ data: await imports.commitImport(req.user!, req.file!, sha256, requestMeta(req)) });
 }));
 equipmentRoutes.get('/:id', view, asyncHandler(async (req, res) => {
   res.json({ data: await equipment.getEquipment(req.user!, idOf(req)) });

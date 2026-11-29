@@ -74,6 +74,7 @@ export function EquipmentPage() {
         <h1 className="text-2xl font-semibold">{t('equipment')}</h1>
         <div className="flex gap-2">
           <button className="btn-secondary" disabled={exportCsv.isPending} onClick={() => exportCsv.mutate()}>{t('exportCsv')}</button>
+          {can('equipment.import') && <Link to="/equipment/import" className="btn-secondary">{t('importCsv')}</Link>}
           {can('equipment.manage') && <button className="btn-primary" onClick={() => setCreating(true)}>{t('newEquipment')}</button>}
         </div>
       </div>

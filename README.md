@@ -1,6 +1,8 @@
-# TestLab Management System: Phases 1 to 4
+# TestLab Management System: Phases 1 to 4 and 5A
 
+Phase 5A adds the test master and draft templates: see `docs/PHASE5A.md`.
 Phase 4 adds equipment, calibration and maintenance: see `docs/PHASE4.md` and `docs/UPGRADE-PHASE4.md`.
+CSV import of equipment and calibration (Super Admin): see `docs/EQUIPMENT-IMPORT.md`.
 
 Phase 3 adds samples, tracking and QR labels: see `docs/PHASE3.md` and `docs/UPGRADE-PHASE3.md`.
 
