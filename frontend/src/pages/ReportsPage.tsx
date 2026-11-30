@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorText, Page, qs } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { showDate } from '../lib/requests';
-import { REPORT_QUERY_KEYS, REPORT_STATUS_LABEL, ReportRow } from '../lib/reports';
+import { REPORT_QUERY_KEYS, REPORT_STATUS_LABEL, reportKindLabel, ReportRow } from '../lib/reports';
 import { VERDICT_LABEL } from '../lib/testmaster';
 import { Column, DataTable } from '../components/DataTable';
 import { ReportForm } from '../components/ReportForm';
@@ -36,6 +36,7 @@ export function ReportsPage() {
         {r.labReference && <div className="text-xs text-slate-500">{r.labReference}</div>}</>) },
     { key: 'title', label: t('reportTitle'), render: (r) => (
       <><div>{r.title}</div><div className="text-xs text-slate-500">{r.sampleCode} · {r.requestNumber}</div></>) },
+    { key: 'kind', label: t('reportKind'), render: (r) => t(reportKindLabel(r.source)) },
     { key: 'engineer', label: t('engineer'), render: (r) => r.engineerName },
     { key: 'date', label: t('reportDate'), sortKey: 'reportDate', render: (r) => showDate(r.reportDate) },
     { key: 'revision', label: t('revision'), render: (r) => r.currentVersion || '—' },

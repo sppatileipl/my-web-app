@@ -58,13 +58,17 @@ export async function lockReport(db: Db, id: number, version?: number) {
 
 export const actionsFor = (r: FullReport, actor: AuthUser) => policy.reportActions({
   status: r.status, engineerId: Number(r.engineerId), createdBy: Number(r.createdBy),
-  currentVersion: r.currentVersion, everSubmitted: r.firstSubmittedAt !== null,
+  currentVersion: r.currentVersion, everSubmitted: r.firstSubmittedAt !== null, source: r.source,
 }, actor);
 
 export function requireAction(r: FullReport, actor: AuthUser, action: keyof ReturnType<typeof policy.reportActions>) {
   if (actionsFor(r, actor)[action]) return;
   const own = Number(r.engineerId) === actor.id || Number(r.createdBy) === actor.id;
-  if (['edit', 'upload', 'submit'].includes(action) && !own && !actor.permissions.includes('reports.manage_all')) {
+  if (action === 'upload' && r.source === 'DIGITAL') {
+    throw conflict('Files cannot be uploaded to a digital report. Generate a PDF instead.');
+  }
+  if (action === 'generate' && r.source !== 'DIGITAL') throw conflict('PDF generation is only for digital reports');
+  if (['edit', 'upload', 'generate', 'submit'].includes(action) && !own && !actor.permissions.includes('reports.manage_all')) {
     throw forbidden('This report belongs to another engineer');
   }
   throw conflict('This action is not possible in the present state of the report. Reload the page.');

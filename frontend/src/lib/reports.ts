@@ -12,6 +12,9 @@ export interface ReportMachine {
   jobNumber?: string;
 }
 export interface ReportDetail extends ReportRow {
+  customerDetails: string | null; productCode: string | null; productGroup: string | null;
+  specification: string | null; environment: string | null; statement: string | null; includePhotos: boolean;
+  pdfOutdated: boolean;
   version: number; ulrNumber: string | null; remarks: string | null; returnReason: string | null;
   cancelReason: string | null; createdBy: string; submittedBy: string | null; submittedAt: string | null;
   jobs: { id: number; jobNumber: string; status: string; verdict: Verdict | null; testName: string;
@@ -21,7 +24,7 @@ export interface ReportDetail extends ReportRow {
     files: { id: number; name: string; sizeBytes: number; sha256: string }[] }[];
   events: { id: number; eventType: string; details: string | null; userName: string; createdAt: string }[];
   unlinkedFailedJobs: string[]; submitBlockers: string[];
-  actions: Record<'edit' | 'upload' | 'submit' | 'returnToDraft' | 'cancel' | 'remove', boolean>;
+  actions: Record<'edit' | 'upload' | 'generate' | 'submit' | 'returnToDraft' | 'cancel' | 'remove', boolean>;
 }
 
 export const REPORT_STATUS_LABEL: Record<ReportStatus, Key> = {
@@ -35,6 +38,7 @@ export const REPORT_STATUS_STYLE: Record<ReportStatus, string> = {
 };
 export const REPORT_EVENT_LABEL: Record<string, Key> = {
   CREATED: 'reCreated', EDITED: 'reEdited', REVISION_ADDED: 'reRevision', SUBMITTED: 'reSubmitted',
-  RETURNED: 'reReturned', CANCELLED: 'reCancelled',
+  RETURNED: 'reReturned', CANCELLED: 'reCancelled', PDF_GENERATED: 'rePdfGenerated',
 };
+export const reportKindLabel = (source: string): Key => (source === 'DIGITAL' ? 'kindDigital' : 'kindManual');
 export const REPORT_QUERY_KEYS = ['reports', 'report', 'report-options', 'report-sample-jobs'];

@@ -33,6 +33,8 @@ services:
       SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
       SEED_DEMO_PASSWORD: ${SEED_DEMO_PASSWORD:-}
       SEED_SAMPLE_EQUIPMENT: ${SEED_SAMPLE_EQUIPMENT:-false}
+      REPORT_FORMAT_NO: ${REPORT_FORMAT_NO:-}
+      REPORT_AMENDMENT: ${REPORT_AMENDMENT:-}
     volumes: [uploads:/app/storage/uploads]
     restart: unless-stopped
   web:

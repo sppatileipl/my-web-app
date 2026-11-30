@@ -121,10 +121,12 @@ const ops: Op[] = [
   ['get', '/reports/form-options', 'Reports', 'Samples and engineers for a new report', 'reports.prepare'],
   ['get', '/reports/sample-jobs/{id}', 'Reports', 'Jobs of a sample that a report may cover', 'reports.prepare'],
   ['get', '/reports/{id}', 'Reports', 'Report with links, revisions and history', 'reports.view'],
-  ['post', '/reports', 'Reports', 'Create a draft manual report', 'reports.prepare', '{sampleId, engineerId, title, labReference|null, ulrNumber|null, reportDate, conclusion|null, remarks|null, jobIds[], equipmentIds[]}'],
+  ['post', '/reports', 'Reports', 'Create a draft report', 'reports.prepare', '{source: MANUAL|DIGITAL, sampleId, engineerId, title, labReference|null, ulrNumber|null, reportDate, conclusion|null, remarks|null, jobIds[], equipmentIds[]}'],
   ['put', '/reports/{id}', 'Reports', 'Edit a draft report', 'reports.prepare', '{engineerId, title, labReference|null, ulrNumber|null, reportDate, conclusion|null, remarks|null, jobIds[], equipmentIds[], version}'],
   ['post', '/reports/{id}/versions', 'Reports', 'Upload a new revision (multipart: files, changeNote, version)', 'reports.prepare'],
   ['get', '/reports/{id}/files/{childId}', 'Reports', 'Download a file of any revision', 'reports.view'],
+  ['get', '/reports/{id}/preview', 'Reports', 'Preview the PDF of a digital draft (not saved)', 'reports.prepare'],
+  ['post', '/reports/{id}/generate', 'Reports', 'Generate the PDF of a digital draft as a new revision', 'reports.prepare', '{changeNote, version}'],
   ['post', '/reports/{id}/submit', 'Reports', 'Send a draft for review', 'reports.prepare', '{version}'],
   ['post', '/reports/{id}/return', 'Reports', 'Return a report under review to draft', 'reports.review', '{reason, version}'],
   ['post', '/reports/{id}/cancel', 'Reports', 'Cancel', 'reports.manage_all', '{reason, version}'],
@@ -147,7 +149,7 @@ for (const [method, path, tag, summary, permission, body] of ops) {
 
 export const openapi = {
   openapi: '3.0.3',
-  info: { title: 'TestLab Management System API', version: '0.7.0' },
+  info: { title: 'TestLab Management System API', version: '0.8.0' },
   servers: [{ url: '/api/v1' }],
   components: { securitySchemes: { bearer: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } } },
   paths,

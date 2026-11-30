@@ -15,11 +15,14 @@ export const linkedJobs = (r: FullReport) =>
   r.jobs.map((l) => ({ jobNumber: l.job.jobNumber, status: l.job.status, verdict: l.job.verdict }));
 
 /** Stored file names and hashes of the disk layout are never sent. The SHA-256 lets a reader verify a copy. */
-export function toReportDetailDto(r: FullReport, actor: AuthUser, unlinkedFailedJobs: string[]) {
+export function toReportDetailDto(r: FullReport, actor: AuthUser, unlinkedFailedJobs: string[], pdfOutdated: boolean) {
   const actions = actionsFor(r, actor);
   return {
     ...toReportRowDto(r),
     version: r.version, ulrNumber: r.ulrNumber, remarks: r.remarks, returnReason: r.returnReason,
+    customerDetails: r.customerDetails, productCode: r.productCode, productGroup: r.productGroup,
+    specification: r.specification, environment: r.environment, statement: r.statement, includePhotos: r.includePhotos,
+    pdfOutdated,
     cancelReason: r.cancelReason, createdBy: r.creator.fullName,
     submittedBy: r.submitter?.fullName ?? null, submittedAt: r.submittedAt,
     jobs: r.jobs.map(({ job }) => ({
@@ -43,8 +46,11 @@ export function toReportDetailDto(r: FullReport, actor: AuthUser, unlinkedFailed
       id: Number(e.id), eventType: e.eventType, details: e.details, userName: e.performer.fullName, createdAt: e.createdAt,
     })),
     unlinkedFailedJobs,
-    submitBlockers: actions.upload
-      ? submitBlockers({ currentVersion: r.currentVersion, conclusion: r.conclusion, remarks: r.remarks, jobs: linkedJobs(r) })
+    submitBlockers: actions.edit
+      ? submitBlockers({
+        currentVersion: r.currentVersion, conclusion: r.conclusion, remarks: r.remarks, jobs: linkedJobs(r),
+        source: r.source, pdfOutdated,
+      })
       : [],
     actions,
   };

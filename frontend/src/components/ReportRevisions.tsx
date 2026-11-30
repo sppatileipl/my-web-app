@@ -1,4 +1,4 @@
-/** Revision history of a report and the upload of a new revision. */
+/** Revision history of a report, and a new revision: uploaded files, or a generated PDF for digital reports. */
 import { FormEvent, useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { api, downloadFile, errorText } from '../lib/api';
@@ -32,15 +32,32 @@ export function ReportRevisions({ report, onChanged }: { report: ReportDetail; o
       await onChanged();
     },
   });
+  const generate = useMutation({
+    mutationFn: () => api(`/reports/${report.id}/generate`, 'POST', { changeNote: note.trim(), version: report.version }),
+    onSuccess: async () => {
+      setNote('');
+      await onChanged();
+    },
+    // A refused generation usually means the report or a job changed meanwhile.
+    onError: () => { onChanged(); },
+  });
+  const preview = useMutation({
+    mutationFn: () => downloadFile(`/reports/${report.id}/preview`, `${report.reportNumber}-preview.pdf`),
+  });
   const download = useMutation({
     mutationFn: (f: { id: number; name: string }) => downloadFile(`/reports/${report.id}/files/${f.id}`, f.name),
   });
-  const failure = upload.error ?? download.error;
+  const failure = upload.error ?? generate.error ?? preview.error ?? download.error;
+  const busy = generate.isPending || preview.isPending;
+  const digital = report.source === 'DIGITAL';
 
   return (
     <div className="card space-y-3 p-4">
       <h2 className="text-lg font-semibold">{t('reportFiles')}</h2>
-      {!report.revisions.length && <p className="text-sm text-slate-500">{t('noReportFile')}</p>}
+      {!report.revisions.length && <p className="text-sm text-slate-500">{t(digital ? 'noPdfYet' : 'noReportFile')}</p>}
+      {report.pdfOutdated && (
+        <p className="rounded-md border border-amber-300 bg-amber-50 p-2 text-sm text-amber-900">{t('pdfOutdated')}</p>
+      )}
       {report.revisions.map((v) => (
         <div key={v.id} className="space-y-1 border-t border-slate-100 pt-2 text-sm">
           <p>
@@ -73,6 +90,24 @@ export function ReportRevisions({ report, onChanged }: { report: ReportDetail; o
           <button className="btn-primary" disabled={!files.length || files.length > MAX_FILES || upload.isPending}>
             {t('upload')}
           </button>
+        </form>
+      )}
+      {report.actions.generate && (
+        <form className="space-y-2 border-t border-slate-200 pt-3"
+          onSubmit={(e: FormEvent) => { e.preventDefault(); generate.mutate(); }}>
+          <p className="text-sm font-medium">{t('generatePdf')} · {t('revision')} {next}</p>
+          <p className="text-xs text-slate-500">{t('generateHint')}</p>
+          <Field label={t('changeNote')}>
+            <input className="input" maxLength={500} required={next > 1} minLength={next > 1 ? 3 : 0} value={note}
+              onChange={(e) => setNote(e.target.value)} />
+          </Field>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="btn-secondary" disabled={busy} onClick={() => { generate.reset(); preview.mutate(); }}>
+              {t('previewPdf')}
+            </button>
+            <button className="btn-primary" disabled={busy}>{t('generatePdf')}</button>
+          </div>
+          {busy && <p role="status" className="text-sm text-slate-500">{t('makingPdf')}</p>}
         </form>
       )}
       <ErrorBox message={failure ? errorText(failure) : ''} />

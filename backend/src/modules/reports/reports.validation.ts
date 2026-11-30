@@ -20,11 +20,22 @@ const fields = {
   remarks: optionalText(2000),
   jobIds: ids(MAX_REPORT_JOBS, 'job'),
   equipmentIds: ids(MAX_REPORT_EQUIPMENT, 'equipment'),
+  // Printed on digital reports. Blank values are filled from the request, sample and product where possible.
+  customerDetails: optionalText(1000).default(null),
+  productCode: optionalText(100).default(null),
+  productGroup: optionalText(150).default(null),
+  specification: optionalText(3000).default(null),
+  environment: optionalText(500).default(null),
+  statement: optionalText(2000).default(null),
+  includePhotos: z.boolean().default(false),
 };
 
-export const createReportSchema = z.object({ ...fields, sampleId: id }).strict();
+export const createReportSchema = z.object({
+  ...fields, sampleId: id, source: z.enum(['MANUAL', 'DIGITAL']).default('MANUAL'),
+}).strict();
 export const updateReportSchema = z.object({ ...fields, version: id }).strict();
 export const versionSchema = z.object({ version: id }).strict();
+export const generateSchema = z.object({ changeNote: z.string().trim().max(500).default(''), version: id }).strict();
 export const reasonSchema = z.object({
   reason: z.string().trim().min(3, 'Give a reason').max(500), version: id,
 }).strict();

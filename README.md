@@ -1,5 +1,6 @@
-# TestLab Management System: Phases 1 to 6
+# TestLab Management System: Phases 1 to 7
 
+Phase 7 adds digital PDF reports: see `docs/PHASE7.md`.
 Phase 6 adds manual report upload with revisions: see `docs/PHASE6.md`.
 Phase 5B adds test jobs, scheduling and result entry: see `docs/PHASE5B.md`.
 Phase 5A adds the test master and draft templates: see `docs/PHASE5A.md`.

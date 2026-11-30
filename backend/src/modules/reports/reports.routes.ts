@@ -5,6 +5,7 @@ import { requirePermission } from '../../middleware/auth';
 import { createReceiver } from '../requests/upload';
 import * as reports from './reports.service';
 import * as files from './files.service';
+import * as digital from './digital/digital.service';
 import * as v from './reports.validation';
 import { MAX_REVISION_FILES, REPORT_EXTENSIONS } from './reports.policy';
 
@@ -44,6 +45,17 @@ reportRoutes.put('/:id', view, prepare, asyncHandler(async (req, res) => {
 reportRoutes.post('/:id/versions', view, prepare, mayUpload, receiveRevision, asyncHandler(async (req, res) => {
   const uploaded = (req.files as Express.Multer.File[] | undefined) ?? [];
   await files.addRevision(req.user!, idOf(req), uploaded, req.body ?? {}, requestMeta(req));
+  res.status(201).end();
+}));
+reportRoutes.get('/:id/preview', view, prepare, asyncHandler(async (req, res) => {
+  const out = await digital.preview(req.user!, idOf(req));
+  res.attachment(out.name);
+  res.type('application/pdf');
+  res.send(out.pdf);
+}));
+reportRoutes.post('/:id/generate', view, prepare, asyncHandler(async (req, res) => {
+  const id = idOf(req);
+  await digital.generate(req.user!, id, parse(v.generateSchema, req.body), requestMeta(req));
   res.status(201).end();
 }));
 reportRoutes.get('/:id/files/:childId', view, asyncHandler(async (req, res) => {

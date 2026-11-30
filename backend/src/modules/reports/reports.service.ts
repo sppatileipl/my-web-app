@@ -9,6 +9,7 @@ import { todayInIndia } from '../requests/requests.policy';
 import { engineers, requireEngineer } from '../testjobs/jobs.service';
 import * as policy from './reports.policy';
 import * as v from './reports.validation';
+import { isPdfOutdated } from './digital/report-data';
 import { linkedJobs, toReportDetailDto, toReportRowDto } from './reports.dto';
 import { addEvent, auditReport, FullReport, listInclude, loadReport, lockReport, requireAction, touch } from './reports.repository';
 
@@ -70,7 +71,7 @@ export async function sampleJobs(sampleId: number) {
 }
 
 /** Failed tests of the same sample that the report leaves out. The reviewer must see them. */
-async function unlinkedFailedJobs(db: Db, r: FullReport) {
+export async function unlinkedFailedJobs(db: Db, r: FullReport) {
   const rows = await db.testJob.findMany({
     where: {
       sampleId: r.sampleId, deletedAt: null, status: 'SUBMITTED', verdict: 'FAIL',
@@ -83,11 +84,11 @@ async function unlinkedFailedJobs(db: Db, r: FullReport) {
 
 export async function getReport(actor: AuthUser, id: number) {
   const report = await loadReport(prisma, id);
-  return toReportDetailDto(report, actor, await unlinkedFailedJobs(prisma, report));
+  return toReportDetailDto(report, actor, await unlinkedFailedJobs(prisma, report), await isPdfOutdated(prisma, report));
 }
 
 /** Locks the job rows in ID order, so that a job cannot be reopened while the report moves on. */
-async function lockJobs(db: Db, ids: bigint[]) {
+export async function lockJobs(db: Db, ids: bigint[]) {
   for (const id of [...ids].sort((a, b) => (a < b ? -1 : 1))) {
     await db.$queryRaw`SELECT id FROM test_jobs WHERE id = ${id} FOR SHARE`;
   }
@@ -122,7 +123,9 @@ type Fields = Omit<z.output<typeof v.updateReportSchema>, 'version'>;
 const columns = (input: Fields) => ({
   engineerId: BigInt(input.engineerId), title: input.title, labReference: input.labReference,
   ulrNumber: input.ulrNumber, reportDate: toDbDate(input.reportDate)!, conclusion: input.conclusion,
-  remarks: input.remarks,
+  remarks: input.remarks, customerDetails: input.customerDetails, productCode: input.productCode,
+  productGroup: input.productGroup, specification: input.specification, environment: input.environment,
+  statement: input.statement, includePhotos: input.includePhotos,
 });
 
 async function requireFreeReference(db: Db, reference: string | null, exceptId?: bigint) {
@@ -142,6 +145,8 @@ const snapshot = async (db: Db, id: bigint) => {
   const r = await loadReport(db, Number(id));
   return {
     ...toReportRowDto(r), ulrNumber: r.ulrNumber, remarks: r.remarks,
+    customerDetails: r.customerDetails, productCode: r.productCode, productGroup: r.productGroup,
+    specification: r.specification, environment: r.environment, statement: r.statement, includePhotos: r.includePhotos,
     jobs: r.jobs.map((l) => l.job.jobNumber), equipment: r.equipment.map((e) => e.equipment.equipmentCode),
   };
 };
@@ -166,7 +171,7 @@ export async function createReport(actor: AuthUser, input: z.output<typeof v.cre
     const report = await db.report.create({
       data: {
         ...columns(input), reportNumber: policy.formatReportNumber(year, counter.last_number),
-        requestId: sample.requestId, sampleId: sample.id, createdBy: BigInt(actor.id),
+        requestId: sample.requestId, sampleId: sample.id, createdBy: BigInt(actor.id), source: input.source,
       },
     });
     for (const jobId of input.jobIds) await db.reportJob.create({ data: { reportId: report.id, jobId: BigInt(jobId) } });
@@ -219,7 +224,7 @@ export async function submitReport(actor: AuthUser, id: number, version: number,
     requireAction(report, actor, 'submit');
     const blockers = policy.submitBlockers({
       currentVersion: report.currentVersion, conclusion: report.conclusion, remarks: report.remarks,
-      jobs: linkedJobs(report),
+      jobs: linkedJobs(report), source: report.source, pdfOutdated: await isPdfOutdated(db, report),
     });
     if (blockers.length) throw badRequest(blockers.join('. '));
     const now = new Date();

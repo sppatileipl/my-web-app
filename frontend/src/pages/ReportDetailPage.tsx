@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorText } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { showDate, showDateTime } from '../lib/requests';
-import { REPORT_EVENT_LABEL, ReportDetail, ReportMachine } from '../lib/reports';
+import { REPORT_EVENT_LABEL, reportKindLabel, ReportDetail, ReportMachine } from '../lib/reports';
 import { ReportForm } from '../components/ReportForm';
 import { ReportRevisions } from '../components/ReportRevisions';
 import { ReportStatusBadge } from '../components/ReportStatusBadge';
@@ -58,12 +58,19 @@ function Report({ report, reload }: { report: ReportDetail; reload: () => Promis
   };
   const a = report.actions;
   const facts: [string, string][] = [
+    [t('reportKind'), t(reportKindLabel(report.source))],
     [t('samples'), `${report.sampleCode} · ${report.sampleDescription}`],
     [t('requestNumber'), report.requestNumber],
     [t('labReference'), report.labReference ?? '—'],
     [t('ulrNumber'), report.ulrNumber ?? '—'],
     [t('reportDate'), showDate(report.reportDate)],
     [t('engineer'), report.engineerName],
+    // Only what was typed in. Blank fields are filled from the request and sample when the PDF is made.
+    ...([
+      ['customerDetails', report.customerDetails], ['printedProductCode', report.productCode],
+      ['productGroup', report.productGroup], ['reportSpecification', report.specification],
+      ['testEnvironment', report.environment], ['conformityStatement', report.statement],
+    ] as const).flatMap(([key, value]) => (value ? [[t(key), value] as [string, string]] : [])),
     ...(report.remarks ? [[t('remarks'), report.remarks] as [string, string]] : []),
     ...(report.submittedAt ? [[t('reSubmitted'), `${report.submittedBy} · ${showDateTime(report.submittedAt)}`] as [string, string]] : []),
   ];
