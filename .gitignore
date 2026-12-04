@@ -3,3 +3,7 @@ storage/
 dist/
 .env
 *.log
+
+# Backups and editor leftovers
+*.bak
+*.bundle

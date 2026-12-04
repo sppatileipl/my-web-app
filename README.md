@@ -1,40 +1,34 @@
-# TestLab Management System (version 1.5.0)
+# TestLab Management System (version 1.5.1)
 
-Report print formats (Internal and NABL): see `docs/REPORT-PRINT-FORMAT.md`.
+Laboratory management for test requests, samples, equipment and calibration, test jobs,
+results, and report review, approval and issue (Internal and NABL formats).
+Backend: Node.js, Express, Prisma, PostgreSQL. Frontend: React, Vite, Tailwind.
 
-Test standards CSV import: see `docs/STANDARD-IMPORT.md`.
-
-Product page, CSV product import and product search in test requests: see `docs/PRODUCT-IMPORT.md`.
-Global search and "My work": see `docs/SEARCH-MYWORK.md`.
-UI polish: grouped menu and cleaner look, see `docs/UI-POLISH.md`.
-Phase 10 adds the audit trail screen, settings and deployment: see `docs/PHASE10.md` and `docs/DEPLOYMENT.md`.
-Phase 9 adds dashboards, analytics and Excel/CSV/PDF exports: see `docs/PHASE9.md`.
-Phase 8B adds in-app notifications and reminders: see `docs/PHASE8B.md`.
-Phase 8A adds review, approval and issue of reports: see `docs/PHASE8A.md`.
-Phase 7 adds digital PDF reports: see `docs/PHASE7.md`.
-Phase 6 adds manual report upload with revisions: see `docs/PHASE6.md`.
-Phase 5B adds test jobs, scheduling and result entry: see `docs/PHASE5B.md`.
-Phase 5A adds the test master and draft templates: see `docs/PHASE5A.md`.
-Phase 4 adds equipment, calibration and maintenance: see `docs/PHASE4.md` and `docs/UPGRADE-PHASE4.md`.
-CSV import of equipment and calibration (Super Admin): see `docs/EQUIPMENT-IMPORT.md`.
-
-Phase 3 adds samples, tracking and QR labels: see `docs/PHASE3.md` and `docs/UPGRADE-PHASE3.md`.
-
-Phase 1: authentication, users, roles, departments and audit logging.
-Phase 2: customers, products, test requests, attachments, comments and Department Head approval.
-Upgrading from Phase 1? Follow `docs/UPGRADE-PHASE2.md`. The Phase 2 status is in `docs/PHASE2.md`.
-
-## Verification status (read first)
+## Verification status
 | Check | Result |
 |---|---|
-| SQL migration on PostgreSQL 16, constraints, append-only audit triggers | Run, passed |
-| Unit tests: password policy, department scoping, role escalation rules, redaction, seed roles | Run, 5/5 passed |
-| Prisma schema columns compared with the migrated database | Run, see docs/TESTING.md |
-| TypeScript syntax of all source files | Run, see docs/TESTING.md |
-| `npm install`, full type check, builds, API and UI behaviour, Docker | **NOT run** (libraries could not be installed where this was written) |
+| Backend type check (`npm run typecheck`) | Passed (4 Dec 2026) |
+| Frontend type check (`npx tsc --noEmit`) | Passed (4 Dec 2026) |
+| Backend unit tests (`npm test`) | 164/164 passed (4 Dec 2026) |
+| SQL migrations on PostgreSQL 16, constraints, append-only audit triggers | Passed, see docs/TESTING.md |
+| Frontend tests | None yet |
 
-Treat the first install and build as a test step. No lockfile is included; after your first
-successful install, commit both `package-lock.json` files and use `npm ci`.
+Both `package-lock.json` files are committed; use `npm ci` for repeatable installs.
+
+## Documentation
+| Area | Docs |
+|---|---|
+| Phase 1: authentication, users, roles, departments, audit logging | `docs/PHASE1.md` |
+| Phase 2: customers, products, test requests, attachments, approval | `docs/PHASE2.md`, `docs/UPGRADE-PHASE2.md` |
+| Phase 3: samples, tracking, QR labels | `docs/PHASE3.md`, `docs/UPGRADE-PHASE3.md` |
+| Phase 4: equipment, calibration, maintenance | `docs/PHASE4.md`, `docs/UPGRADE-PHASE4.md`, `docs/EQUIPMENT-IMPORT.md` |
+| Phase 5A/5B: test master, templates, test jobs, result entry | `docs/PHASE5A.md`, `docs/PHASE5B.md`, `docs/TEST-PLAN.md` |
+| Phase 6/7: manual report upload, digital PDF reports | `docs/PHASE6.md`, `docs/PHASE7.md`, `docs/REPORT-PRINT-FORMAT.md` |
+| Phase 8A/8B: report review, approval and issue; notifications | `docs/PHASE8A.md`, `docs/PHASE8B.md` |
+| Phase 9: dashboards, analytics, Excel/CSV/PDF exports | `docs/PHASE9.md` |
+| Phase 10: audit trail screen, settings, deployment | `docs/PHASE10.md`, `docs/DEPLOYMENT.md` |
+| Imports: products, test standards | `docs/PRODUCT-IMPORT.md`, `docs/STANDARD-IMPORT.md` |
+| Global search, "My work", workflow, UI | `docs/SEARCH-MYWORK.md`, `docs/WORKFLOW-CHANGE.md`, `docs/FASTER-WORKFLOW.md`, `docs/UI-POLISH.md` |
 
 ## Run on Windows without Docker
 Needs Node.js 20 or 22 LTS and PostgreSQL 16. Extract to `C:\Software_project\TestLab Management System`.
