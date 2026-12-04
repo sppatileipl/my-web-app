@@ -6,7 +6,7 @@ import { useAuth } from '../lib/auth';
 import { showDateTime } from '../lib/requests';
 import { KIND_LABEL, LAYOUT_LABEL, limitText, Template } from '../lib/testmaster';
 import { TemplateStatusBadge } from '../components/TestMasterBadges';
-import { TemplateTryOut } from '../components/TemplateTryOut';
+import { TestPlanSheet } from '../components/TestPlanSheet';
 import { ErrorBox, Field, Modal } from '../components/ui';
 
 export function TemplateDetailPage() {
@@ -88,8 +88,7 @@ function Detail({ id }: { id: string }) {
 
       <div className="card grid gap-3 p-4 text-sm sm:grid-cols-2">
         {([
-          [t('testType'), tpl.testTypeName], [t('testMethod'), `${tpl.methodCode} · ${tpl.methodName}`],
-          [t('standard'), tpl.standardCode ?? '—'], [t('resultLayout'), t(LAYOUT_LABEL[tpl.layout])],
+          [t('standard'), tpl.referenceStandard ?? '—'], [t('resultLayout'), t(LAYOUT_LABEL[tpl.layout])],
           [t('rowHeading'), tpl.rowHeading], [t('defaultRows'), tpl.defaultRows.join(', ') || '—'],
           [t('procedureText'), tpl.procedureText ?? '—'], [t('acceptanceCriteria'), tpl.acceptanceCriteria ?? '—'],
           [t('activatedBy'), tpl.activatedBy ? `${tpl.activatedBy} · ${showDateTime(tpl.activatedAt!)}` : '—'],
@@ -108,6 +107,9 @@ function Detail({ id }: { id: string }) {
         </div>
       </div>
 
+      <TestPlanSheet plan={tpl} />
+
+      <h2 className="text-lg font-semibold">{t('resultSettings')}</h2>
       <div className="card overflow-x-auto">
         <table className="min-w-full divide-y divide-slate-200">
           <thead className="bg-slate-50">
@@ -121,7 +123,7 @@ function Detail({ id }: { id: string }) {
               <tr key={p.key} className="align-top">
                 <td className="td">
                   <div>{p.clauseNo ? `${p.clauseNo} · ` : ''}{p.name}</div>
-                  {p.specification && <div className="max-w-md whitespace-pre-line text-xs text-slate-500">{p.specification}</div>}
+                  {(p.specification || p.condition) && <div className="max-w-md whitespace-pre-line text-xs text-slate-500">{[p.specification, p.condition].filter(Boolean).join('\n')}</div>}
                 </td>
                 <td className="td font-mono">{p.key}</td>
                 <td className="td">{t(KIND_LABEL[p.kind])}{p.scope === 'COMMON' ? ` · ${t('scopeCommon')}` : ''}</td>
@@ -136,7 +138,6 @@ function Detail({ id }: { id: string }) {
         </table>
       </div>
 
-      {tpl.parameters.length > 0 && <TemplateTryOut key={tpl.version} template={tpl} />}
       {copying && <CopyDialog template={tpl} onClose={() => setCopying(false)} onCopied={(newId) => { setCopying(false); refresh(); navigate(`/test-master/templates/${newId}`); }} />}
     </div>
   );

@@ -10,7 +10,7 @@ const fields = {
 
 export const createDepartmentSchema = z.object({
   ...fields,
-  requiresHeadApproval: fields.requiresHeadApproval.default(true),
+  requiresHeadApproval: fields.requiresHeadApproval.default(false),
   status: fields.status.default('ACTIVE'),
 }).strict();
 export const updateDepartmentSchema = z.object(fields).partial().strict()

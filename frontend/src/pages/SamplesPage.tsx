@@ -1,5 +1,5 @@
 import { FormEvent, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { api, errorText, fetchAll, Page, qs } from '../lib/api';
 import { useAuth } from '../lib/auth';
@@ -7,6 +7,7 @@ import { downloadCsv } from '../lib/csv';
 import { showDateTime } from '../lib/requests';
 import { CONDITION_LABEL, Sample, SAMPLE_STATUS_LABEL } from '../lib/samples';
 import { Column, DataTable } from '../components/DataTable';
+import { PendingSamples } from '../components/PendingSamples';
 import { SampleStatusBadge } from '../components/SampleStatusBadge';
 import { ErrorBox, useDebounced } from '../components/ui';
 
@@ -14,6 +15,8 @@ const EMPTY = { status: '', condition: '', departmentId: '', from: '', to: '', r
 
 export function SamplesPage() {
   const { t, can } = useAuth();
+  const [query, setQuery] = useSearchParams();
+  const pending = query.get('tab') === 'pending';
   const navigate = useNavigate();
   const [code, setCode] = useState('');
   const [search, setSearch] = useState('');
@@ -73,10 +76,18 @@ export function SamplesPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">{t('samples')}</h1>
         <div className="flex gap-2">
-          <button className="btn-secondary" disabled={exportCsv.isPending} onClick={() => exportCsv.mutate()}>{t('exportCsv')}</button>
+          {!pending && <button className="btn-secondary" disabled={exportCsv.isPending} onClick={() => exportCsv.mutate()}>{t('exportCsv')}</button>}
           {can('samples.manage') && <Link to="/samples/new" className="btn-primary">{t('registerSample')}</Link>}
         </div>
       </div>
+      <div className="flex flex-wrap gap-2">
+        {([['', 'registeredSamples'], ['pending', 'pendingSamples']] as const).map(([value, label]) => (
+          <button key={label} aria-pressed={pending === (value === 'pending')}
+            className={pending === (value === 'pending') ? 'btn-primary' : 'btn-secondary'}
+            onClick={() => setQuery(value ? { tab: value } : {}, { replace: true })}>{t(label)}</button>
+        ))}
+      </div>
+      {pending ? <PendingSamples /> : <>
       <form className="card flex flex-wrap gap-2 p-3" onSubmit={openCode}>
         <input className="input max-w-md font-mono" maxLength={200} placeholder={t('findByCode')} aria-label={t('findByCode')}
           value={code} onChange={(e) => setCode(e.target.value)} />
@@ -113,6 +124,7 @@ export function SamplesPage() {
         page={page} pageSize={20} total={list.data?.meta.total ?? 0} onPage={setPage}
         sortBy={sort.by} sortDir={sort.dir}
         onSort={(by) => { setSort({ by, dir: sort.by === by && sort.dir === 'asc' ? 'desc' : 'asc' }); setPage(1); }} />
+      </>}
     </div>
   );
 }

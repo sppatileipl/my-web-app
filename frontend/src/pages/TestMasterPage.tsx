@@ -12,7 +12,7 @@ import { ErrorBox, useDebounced } from '../components/ui';
 
 type Tab = 'templates' | MasterKind;
 const TABS: [Tab, Key][] = [
-  ['templates', 'testTemplates'], ['test-methods', 'testMethods'], ['test-standards', 'standards'], ['test-types', 'testTypes'],
+  ['templates', 'testTemplates'], ['test-standards', 'standards'],
 ];
 
 export function TestMasterPage() {
@@ -51,7 +51,7 @@ function TemplateList() {
       <Link to={`/test-master/templates/${r.id}`} className="link-btn whitespace-nowrap font-mono">{r.code}</Link>) },
     { key: 'revision', label: t('revision'), render: (r) => r.revision },
     { key: 'name', label: t('name'), sortKey: 'name', render: (r) => (
-      <><div>{r.name}</div><div className="text-xs text-slate-500">{r.testTypeName} · {r.methodCode}{r.standardCode ? ` · ${r.standardCode}` : ''}</div></>) },
+      <><div>{r.name}</div><div className="text-xs text-slate-500">{r.referenceStandard}</div></>) },
     { key: 'layout', label: t('resultLayout'), render: (r) => t(LAYOUT_LABEL[r.layout]) },
     { key: 'parameters', label: t('parameters'), render: (r) => r.parameterCount },
     { key: 'status', label: t('status'), render: (r) => <TemplateStatusBadge status={r.status} /> },

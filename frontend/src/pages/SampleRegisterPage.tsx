@@ -5,6 +5,7 @@ import { api, errorText } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { ACCEPTED_FILES, filesForm } from '../lib/requests';
 import { sampleBody, SampleFields, sampleValues, SampleValues } from '../components/SampleFields';
+import { emptyPlan, JobPlan, JobPlanFields, planBody, planIsValid } from '../components/JobPlanFields';
 import { ErrorBox, Field } from '../components/ui';
 
 interface Receivable {
@@ -26,9 +27,10 @@ export function SampleRegisterPage() {
 }
 
 function RegisterForm({ requests, initialId }: { requests: Receivable[]; initialId: string }) {
-  const { t } = useAuth();
+  const { t, can } = useAuth();
   const navigate = useNavigate();
   const client = useQueryClient();
+  const [plan, setPlan] = useState<JobPlan>(emptyPlan);
   const initial = requests.find((r) => String(r.id) === initialId);
   const [requestId, setRequestId] = useState(initial ? String(initial.id) : '');
   const [values, setValues] = useState<SampleValues>(() => sampleValues(undefined, initial ? {
@@ -58,11 +60,18 @@ function RegisterForm({ requests, initialId }: { requests: Receivable[]; initial
         try { await api(`/samples/${saved.data.id}/attachments`, 'POST', filesForm(files)); }
         catch (e) { uploadError = `${t('sampleSavedUploadFailed')} ${errorText(e)}`; }
       }
-      return { id: saved.data.id, uploadError };
+      // The sample exists now, so a refused job must not register it twice: the person is sent to the sample.
+      let jobId: number | null = null;
+      if (plan.enabled) {
+        try { jobId = (await api<{ data: { id: number } }>('/test-jobs', 'POST', planBody(plan, saved.data.id))).data.id; }
+        catch (e) { uploadError = [uploadError, `${t('sampleSavedJobFailed')} ${errorText(e)}`].filter(Boolean).join(' '); }
+      }
+      return { id: saved.data.id, uploadError, jobId };
     },
-    onSuccess: ({ id, uploadError }) => {
-      for (const key of ['samples', 'requests', 'request']) client.invalidateQueries({ queryKey: [key] });
-      navigate(`/samples/${id}`, { replace: true, state: { uploadError } });
+    onSuccess: ({ id, uploadError, jobId }) => {
+      for (const key of ['samples', 'requests', 'request', 'test-jobs', 'job-options']) client.invalidateQueries({ queryKey: [key] });
+      // A message to show goes to the sample page, which displays it.
+      navigate(jobId && !uploadError ? `/test-jobs/${jobId}` : `/samples/${id}`, { replace: true, state: { uploadError } });
     },
   });
   const submit = (e: FormEvent) => { e.preventDefault(); save.mutate(); };
@@ -98,9 +107,10 @@ function RegisterForm({ requests, initialId }: { requests: Receivable[]; initial
             <input className="input" type="file" multiple accept={ACCEPTED_FILES} onChange={(e) => setFiles(Array.from(e.target.files ?? []))} />
           </Field>
         </div>
+        {can('jobs.assign') && <JobPlanFields value={plan} onChange={setPlan} />}
         <div className="flex justify-end gap-2 sm:col-span-2">
           <Link to="/samples" className="btn-secondary">{t('cancel')}</Link>
-          <button className="btn-primary" disabled={save.isPending}>{t('save')}</button>
+          <button className="btn-primary" disabled={save.isPending || !planIsValid(plan)}>{t(plan.enabled ? 'registerAndSchedule' : 'save')}</button>
         </div>
       </form>
     </div>

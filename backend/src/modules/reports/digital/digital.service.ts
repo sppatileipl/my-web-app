@@ -11,6 +11,7 @@ import { buildReportData, sha256 } from './report-data';
 import { branding, renderPdf } from './report-pdf';
 import { fingerprint, MAX_PHOTO_BYTES, MAX_PHOTOS } from './report-rules';
 import { ReportData } from './report-types';
+import { loadReportTexts } from '../../settings/settings.service';
 
 /** A PDF must never show partial results. */
 function requireFinishedJobs(report: FullReport) {
@@ -20,7 +21,7 @@ function requireFinishedJobs(report: FullReport) {
 }
 
 /** Reads the photographs and checks that each is still the file that was uploaded. */
-async function loadPhotos(data: ReportData) {
+export async function loadPhotos(data: ReportData) {
   const wanted = data.jobs.flatMap((j) => j.photos);
   if (wanted.length > MAX_PHOTOS || wanted.reduce((s, p) => s + p.sizeBytes, 0) > MAX_PHOTO_BYTES) {
     throw badRequest(`Too many or too large photographs: at most ${MAX_PHOTOS} and ${MAX_PHOTO_BYTES / 1024 / 1024} MB`);
@@ -40,8 +41,9 @@ async function loadPhotos(data: ReportData) {
 async function render(report: FullReport, revisionLabel: string) {
   requireFinishedJobs(report);
   const data = await buildReportData(prisma, report);
-  const pdf = await renderPdf(data, { branding: branding(), revisionLabel, photos: await loadPhotos(data) });
-  return { data, pdf };
+  const texts = await loadReportTexts();
+  const pdf = await renderPdf(data, { branding: branding(texts), revisionLabel, photos: await loadPhotos(data) });
+  return { data, texts, pdf };
 }
 
 export async function preview(actor: AuthUser, id: number) {
@@ -62,7 +64,7 @@ export async function generate(
   const changeNote = input.changeNote || 'First generation';
 
   // Printing is slow, so it happens before the transaction. The data is compared again inside it.
-  const { data, pdf } = await render(report, `Revision ${versionNo}`);
+  const { data, texts, pdf } = await render(report, `Revision ${versionNo}`);
   const hash = fingerprint(data);
   const storedName = crypto.randomUUID();
   const originalName = `${report.reportNumber}-rev${versionNo}.pdf`;
@@ -80,7 +82,7 @@ export async function generate(
       const revision = await db.reportVersion.create({
         data: {
           reportId: locked.id, versionNo, changeNote, uploadedBy: BigInt(actor.id), dataHash: hash,
-          dataSnapshot: JSON.parse(JSON.stringify(data)),
+          dataSnapshot: JSON.parse(JSON.stringify({ ...data, texts })),
         },
       });
       const file = { originalName, storedName, mimeType: 'application/pdf', sizeBytes: pdf.length, sha256: sha256(pdf) };

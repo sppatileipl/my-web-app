@@ -8,6 +8,9 @@ const optionalText = (max: number) =>
 const code = (max: number) =>
   z.string().trim().toUpperCase().min(2, 'Code is required').max(max)
     .regex(/^[A-Z0-9_./-]+$/, 'Use letters, numbers and - _ . /');
+/** Part codes of products may contain single spaces, as in "MC-2/1.5 MT.-NP". */
+const productCode = z.string().trim().transform((v) => v.replace(/\s+/g, ' ').toUpperCase())
+  .pipe(z.string().min(2, 'Code is required').max(40).regex(/^[A-Z0-9_./ -]+$/, 'Use letters, numbers, spaces and - _ . /'));
 const name = z.string().trim().min(2, 'Name is required').max(160);
 const status = z.enum(['ACTIVE', 'INACTIVE']);
 
@@ -18,7 +21,7 @@ const customerFields = {
     .nullable().optional().transform((v) => (v === '' ? null : v)),
   phone: optionalText(30),
 };
-const productFields = { code: code(40), name, category: optionalText(80) };
+const productFields = { code: productCode, name, category: optionalText(80) };
 
 export const createCustomerSchema = z.object({ ...customerFields, status: status.default('ACTIVE') }).strict();
 export const updateCustomerSchema = z.object({ ...customerFields, status }).partial().strict();
@@ -28,4 +31,11 @@ export const updateProductSchema = z.object({ ...productFields, status }).partia
 export const masterListQuery = pageQuery.extend({
   status: status.optional(),
   sortBy: z.enum(['code', 'name']).default('name'),
+});
+
+export const productImportQuery = z.object({
+  mode: z.enum(['skip', 'update']).default('skip'),
+});
+export const productCommitQuery = productImportQuery.extend({
+  sha256: z.string().regex(/^[a-f0-9]{64}$/, 'Preview the file first'),
 });

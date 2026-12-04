@@ -5,7 +5,7 @@ import { asyncHandler, idParam, parse } from '../../lib/http';
 import { requestMeta } from '../../lib/context';
 import { requirePermission } from '../../middleware/auth';
 import { badRequest, conflict, forbidden, notFound } from '../../lib/errors';
-import { SUPER_ADMIN } from '../../config/permissions';
+import { RETIRED_ROLES, SUPER_ADMIN } from '../../config/permissions';
 import { writeAudit } from '../audit/audit.service';
 
 const permissionsBody = z.object({ permissions: z.array(z.string().max(60)).max(200) }).strict();
@@ -16,6 +16,7 @@ roleRoutes.get('/', asyncHandler(async (req, res) => {
   const granted = req.user!.permissions;
   if (!['roles.view', 'users.view'].some((p) => granted.includes(p))) throw forbidden();
   const roles = await prisma.role.findMany({
+    where: { code: { notIn: RETIRED_ROLES } },
     orderBy: { id: 'asc' }, include: { permissions: { include: { permission: true } } },
   });
   res.json({

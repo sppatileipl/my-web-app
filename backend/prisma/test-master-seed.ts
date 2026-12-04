@@ -1,7 +1,7 @@
 /**
  * Starting data for the test master.
  *
- * Templates are created as DRAFT on purpose. Their layouts and limits follow sample
+ * Test plans are created as DRAFT on purpose. Their layouts and limits follow sample
  * reports of the laboratory, but limits differ between products and standard editions.
  * The Lab Manager must verify each one against the current standard or customer
  * specification before activating it. Clause texts are short reminders, not the
@@ -9,30 +9,11 @@
  */
 import { ParameterDef } from '../src/modules/testmaster/evaluation';
 
-export const SEED_TYPES: [code: string, name: string, discipline: string][] = [
-  ['ELEC', 'Electrical safety and performance', 'Electrical'],
-  ['ENDUR', 'Endurance and operation', 'Electrical'],
-  ['THERMAL', 'Thermal and environmental', 'Environmental'],
-  ['MECH', 'Mechanical', 'Mechanical'],
-  ['DIM', 'Dimensional and visual', 'Mechanical'],
-];
-
 export const SEED_STANDARDS: [code: string, body: 'IEC' | 'ISO', title: string][] = [
   ['IEC 61058-1', 'IEC', 'Switches for appliances: general requirements'],
   ['IEC 60309-1', 'IEC', 'Plugs, socket-outlets and couplers for industrial purposes: general requirements'],
   ['IEC 60529', 'IEC', 'Degrees of protection provided by enclosures (IP Code)'],
   ['ISO 19642-2', 'ISO', 'Road vehicles, automotive cables: test methods'],
-];
-
-export const SEED_METHODS: [code: string, name: string, type: string, standard: string | null][] = [
-  ['SW-ELEC', 'Switch electrical and operating force tests', 'ELEC', 'IEC 61058-1'],
-  ['SW-ENDUR', 'Switch endurance', 'ENDUR', 'IEC 61058-1'],
-  ['CBL-ELEC', 'Cable high voltage and conductor resistance', 'ELEC', 'ISO 19642-2'],
-  ['CBL-HEAT', 'Cable heat shock', 'THERMAL', 'ISO 19642-2'],
-  ['PWR-ELEC', 'High voltage, voltage and current checks', 'ELEC', null],
-  ['ACC-TEMP', 'Accessory temperature rise', 'THERMAL', 'IEC 60309-1'],
-  ['ACC-DIM', 'Creepage distances and clearances', 'DIM', 'IEC 60309-1'],
-  ['ACC-CHECK', 'Accessory clause-wise verification', 'DIM', 'IEC 60309-1'],
 ];
 
 type Extra = Partial<Omit<SeedParameter, 'key' | 'name' | 'kind'>>;
@@ -47,13 +28,13 @@ const check = (key: string, clauseNo: string, name: string, specification: strin
 const ambient = param('ambient', 'Ambient temperature', 'NUMERIC', { scope: 'COMMON', unit: '°C' });
 
 export interface SeedTemplate {
-  code: string; name: string; method: string; layout: 'TABLE' | 'CHECKLIST' | 'LOG';
+  code: string; name: string; standard: string | null; layout: 'TABLE' | 'CHECKLIST' | 'LOG';
   rowHeading: string; defaultRows: string[]; procedureText: string; parameters: SeedParameter[];
 }
 
 export const SEED_TEMPLATES: SeedTemplate[] = [
   {
-    code: 'SW-ELEC', method: 'SW-ELEC', name: 'Micro switch: electrical tests and operating force', layout: 'TABLE',
+    code: 'SW-ELEC', standard: 'IEC 61058-1', name: 'Micro switch: electrical tests and operating force', layout: 'TABLE',
     rowHeading: 'Sample No.', defaultRows: ['1', '2', '3', '4', '5'],
     procedureText: 'Contact resistance, dielectric strength, insulation resistance and operating force of each sample.',
     parameters: [
@@ -64,7 +45,7 @@ export const SEED_TEMPLATES: SeedTemplate[] = [
     ],
   },
   {
-    code: 'SW-ENDUR', method: 'SW-ENDUR', name: 'Endurance cycle log', layout: 'LOG',
+    code: 'SW-ENDUR', standard: 'IEC 61058-1', name: 'Endurance cycle log', layout: 'LOG',
     rowHeading: 'Check point', defaultRows: ['Initial'],
     procedureText: 'Electrical and mechanical operation for the specified number of cycles, with periodic functional checks.',
     parameters: [
@@ -77,7 +58,7 @@ export const SEED_TEMPLATES: SeedTemplate[] = [
     ],
   },
   {
-    code: 'CBL-ELEC-2.5', method: 'CBL-ELEC', name: 'Cable 2.5 sq mm, 100 m: high voltage and conductor resistance', layout: 'TABLE',
+    code: 'CBL-ELEC-2.5', standard: 'ISO 19642-2', name: 'Cable 2.5 sq mm, 100 m: high voltage and conductor resistance', layout: 'TABLE',
     rowHeading: 'Wire colour', defaultRows: ['Red', 'Black', 'Green'],
     procedureText: 'High voltage test and conductor resistance of each core. Resistance is corrected to 20 °C (copper conductor).',
     parameters: [
@@ -91,7 +72,7 @@ export const SEED_TEMPLATES: SeedTemplate[] = [
     ],
   },
   {
-    code: 'CBL-HEAT', method: 'CBL-HEAT', name: 'Cable heat shock', layout: 'TABLE', rowHeading: 'Sample No.', defaultRows: ['1'],
+    code: 'CBL-HEAT', standard: 'ISO 19642-2', name: 'Cable heat shock', layout: 'TABLE', rowHeading: 'Sample No.', defaultRows: ['1'],
     procedureText: 'Samples are kept in an oven at the specified temperature for the specified duration.',
     parameters: [
       param('temperature', 'Oven temperature', 'NUMERIC', { unit: '°C', nominal: 150, specification: 'As per product specification' }),
@@ -100,12 +81,12 @@ export const SEED_TEMPLATES: SeedTemplate[] = [
     ],
   },
   {
-    code: 'PWR-HV', method: 'PWR-ELEC', name: 'High voltage withstand', layout: 'TABLE', rowHeading: 'Sample No.', defaultRows: ['1'],
+    code: 'PWR-HV', standard: null, name: 'High voltage withstand', layout: 'TABLE', rowHeading: 'Sample No.', defaultRows: ['1'],
     procedureText: 'Samples are subjected to the high voltage test.',
     parameters: [param('withstand', 'High voltage withstand', 'PASS_FAIL', { specification: 'Give test voltages and duration for the product' })],
   },
   {
-    code: 'PWR-VI', method: 'PWR-ELEC', name: 'Phase-wise voltage and current', layout: 'TABLE',
+    code: 'PWR-VI', standard: null, name: 'Phase-wise voltage and current', layout: 'TABLE',
     rowHeading: 'Phase', defaultRows: ['R Phase', 'Y Phase', 'B Phase'],
     procedureText: 'Input and output voltage and current of each phase. No limit is set: add one when the specification gives it.',
     parameters: [
@@ -117,7 +98,7 @@ export const SEED_TEMPLATES: SeedTemplate[] = [
     ],
   },
   {
-    code: 'ACC-TEMPRISE', method: 'ACC-TEMP', name: 'Terminal temperature rise: plug and socket', layout: 'TABLE',
+    code: 'ACC-TEMPRISE', standard: 'IEC 60309-1', name: 'Terminal temperature rise: plug and socket', layout: 'TABLE',
     rowHeading: 'Terminal', defaultRows: ['L', 'N', 'E'],
     procedureText: 'Net temperature rise is the observed temperature minus ambient. The 50 K limit is for terminals: record other parts in a separate template or add their own limit. Verify test current and duration for the rating.',
     parameters: [
@@ -129,7 +110,7 @@ export const SEED_TEMPLATES: SeedTemplate[] = [
     ],
   },
   {
-    code: 'ACC-CREEP', method: 'ACC-DIM', name: 'Creepage distances and clearances', layout: 'TABLE', rowHeading: 'Sample No.', defaultRows: ['1'],
+    code: 'ACC-CREEP', standard: 'IEC 60309-1', name: 'Creepage distances and clearances', layout: 'TABLE', rowHeading: 'Sample No.', defaultRows: ['1'],
     procedureText: 'Minimum distances depend on the rating. Verify every limit.',
     parameters: [
       param('creep_poles', 'Creepage: live parts of different polarity', 'NUMERIC', { unit: 'mm', min: 4 }),
@@ -140,7 +121,7 @@ export const SEED_TEMPLATES: SeedTemplate[] = [
     ],
   },
   {
-    code: 'ACC-CHECK', method: 'ACC-CHECK', name: 'Clause-wise verification of an accessory', layout: 'CHECKLIST',
+    code: 'ACC-CHECK', standard: 'IEC 60309-1', name: 'Clause-wise verification of an accessory', layout: 'CHECKLIST',
     rowHeading: 'Result', defaultRows: ['Observation'],
     procedureText: 'Each clause is verified against the current edition of the standard and the observation is recorded.',
     parameters: [

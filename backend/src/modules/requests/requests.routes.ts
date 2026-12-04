@@ -19,6 +19,7 @@ const mayAttach: RequestHandler = (req, _res, next) => {
 export const requestRoutes = Router();
 requestRoutes.get('/', view, asyncHandler(c.list));
 requestRoutes.get('/options', create, asyncHandler(c.options));
+requestRoutes.get('/product-options', create, asyncHandler(c.productOptions));
 requestRoutes.get('/:id', view, asyncHandler(c.get));
 requestRoutes.post('/', create, asyncHandler(c.create));
 requestRoutes.put('/:id', create, asyncHandler(c.update));

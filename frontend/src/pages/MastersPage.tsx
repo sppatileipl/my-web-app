@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorText, fetchAll, Page, qs } from '../lib/api';
 import { useAuth } from '../lib/auth';
@@ -94,6 +95,9 @@ function MasterList({ kind }: { kind: Kind }) {
         <input className="input max-w-sm" type="search" maxLength={100} placeholder={t('search')} aria-label={t('search')} value={search}
           onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
         <button className="btn-secondary" onClick={() => exportCsv.mutate()}>{t('exportCsv')}</button>
+        {kind === 'products' && can('masters.import') && (
+          <Link to="/masters/import" className="btn-secondary">{t('importProducts')}</Link>
+        )}
         {can('masters.manage') && (
           <button className="btn-primary" onClick={() => setEditing('new')}>{t(kind === 'customers' ? 'newCustomer' : 'newProduct')}</button>
         )}
@@ -105,7 +109,7 @@ function MasterList({ kind }: { kind: Kind }) {
         onSort={(by) => { setSort({ by, dir: sort.by === by && sort.dir === 'asc' ? 'desc' : 'asc' }); setPage(1); }} />
       {editing && (
         <MasterForm kind={kind} row={editing === 'new' ? null : editing} onClose={() => setEditing(null)}
-          onSaved={() => { setEditing(null); refresh(); client.removeQueries({ queryKey: ['request-options'] }); }} />
+          onSaved={() => { setEditing(null); refresh(); client.removeQueries({ queryKey: ['request-options'] }); client.removeQueries({ queryKey: ['product-options'] }); }} />
       )}
     </div>
   );

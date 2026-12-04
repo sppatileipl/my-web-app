@@ -35,7 +35,13 @@ function Cell({ parameter, entry, result, label, onChange }: {
     <div className="space-y-1">
       {parameter.kind === 'CALCULATED' ? (
         <div className="min-w-24 rounded-md bg-slate-100 px-3 py-2 font-mono text-sm">{result?.display || '—'}</div>
-      ) : parameter.kind === 'PASS_FAIL' ? verdictSelect : parameter.kind === 'OBSERVATION' ? (
+      ) : parameter.kind === 'PASS_FAIL' ? (
+        <>
+          <input className="input min-w-40" maxLength={500} aria-label={label} placeholder={t('readingOptional')}
+            value={entry.value ?? ''} onChange={(e) => onChange({ ...entry, value: e.target.value })} />
+          {verdictSelect}
+        </>
+      ) : parameter.kind === 'OBSERVATION' ? (
         <>
           <textarea className="input min-w-52" rows={2} maxLength={500} aria-label={label} value={entry.value ?? ''}
             onChange={(e) => onChange({ ...entry, value: e.target.value })} />
@@ -57,7 +63,7 @@ const Heading = ({ p }: { p: Parameter }) => (
     <div className="font-semibold">{p.clauseNo ? `${p.clauseNo} · ` : ''}{p.name}</div>
     {(p.min !== null || p.max !== null) && <div className="text-xs font-normal text-slate-500">{limitText(p)}</div>}
     {(p.min === null && p.max === null && p.unit) && <div className="text-xs font-normal text-slate-500">{p.unit}</div>}
-    {p.specification && <div className="max-w-xl whitespace-pre-line text-xs font-normal text-slate-500">{p.specification}</div>}
+    {(p.specification || p.condition) && <div className="max-w-xl whitespace-pre-line text-xs font-normal text-slate-500">{[p.specification, p.condition].filter(Boolean).join('\n')}</div>}
   </>
 );
 

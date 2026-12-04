@@ -1,4 +1,5 @@
 /** Everything a digital report prints. Plain JSON, so it can be fingerprinted and kept with the revision. */
+import { ReportTexts } from '../../settings/settings.policy';
 import { CellResult, ParameterStats } from '../../testmaster/evaluation';
 
 export interface ReportParameter {
@@ -24,6 +25,8 @@ export interface ReportMachineData {
 }
 
 export interface ReportData {
+  /** Present only for the NABL layout, so that the data of earlier internal reports stays the same. */
+  printFormat?: 'NABL';
   reportNumber: string; labReference: string | null; ulrNumber: string | null; title: string; reportDate: string;
   conclusion: string | null; statement: string; remarks: string | null;
   customerDetails: string; requestNumber: string; projectName: string;
@@ -33,3 +36,9 @@ export interface ReportData {
   jobs: ReportJobData[];
   equipment: ReportMachineData[];
 }
+
+/**
+ * What is kept with a generated revision: the data, and the report texts printed on it, so that the issued
+ * PDF shows the texts that were reviewed. Revisions made before Phase 10 have no texts.
+ */
+export type ReportSnapshot = ReportData & { texts?: ReportTexts };

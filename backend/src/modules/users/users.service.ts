@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { prisma, Db } from '../../lib/prisma';
 import { badRequest, conflict, forbidden, notFound } from '../../lib/errors';
 import { AuthUser, RequestMeta } from '../../lib/context';
-import { DEPARTMENT_ROLES, SUPER_ADMIN } from '../../config/permissions';
+import { DEPARTMENT_ROLES, RETIRED_ROLES, SUPER_ADMIN } from '../../config/permissions';
 import { writeAudit } from '../audit/audit.service';
 import * as repo from './users.repository';
 import { canManageRole, departmentScope, inScope } from './users.policy';
@@ -39,6 +39,11 @@ async function assertRole(db: Db, actor: AuthUser, roleId: number) {
     throw forbidden('You cannot manage users with this role');
   }
   return role;
+}
+
+/** For new users and role changes. Existing holders of a retired role can still be edited or deactivated. */
+function assertInUse(roleCode: string) {
+  if (RETIRED_ROLES.includes(roleCode)) throw badRequest('This role is no longer used');
 }
 
 async function assertDepartment(db: Db, departmentId: number | null, roleCode: string) {
@@ -95,6 +100,7 @@ export async function createUser(actor: AuthUser, input: z.output<typeof createU
   const passwordHash = await bcrypt.hash(input.password, 12);
   return prisma.$transaction(async (db) => {
     const role = await assertRole(db, actor, input.roleId);
+    assertInUse(role.code);
     assertInScope(actor, input.departmentId ?? null);
     await assertDepartment(db, input.departmentId ?? null, role.code);
     await assertUnique(db, input.email, input.employeeCode);
@@ -125,6 +131,7 @@ export async function updateUser(actor: AuthUser, id: number, input: z.output<ty
 
     assertInScope(actor, departmentId);
     const role = roleChanged ? await assertRole(db, actor, roleId) : before.role;
+    if (roleChanged) assertInUse(role.code);
     if (roleChanged) {
       if (id === actor.id) throw conflict('You cannot change your own role');
       if (before.role.code === SUPER_ADMIN) await assertNotLastSuperAdmin(db, id);

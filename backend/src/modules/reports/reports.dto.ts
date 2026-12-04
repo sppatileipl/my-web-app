@@ -1,7 +1,7 @@
 import { day } from '../equipment/equipment.dto';
 import { AuthUser } from '../../lib/context';
-import { submitBlockers } from './reports.policy';
-import { actionsFor, FullReport, ReportRow } from './reports.repository';
+import { dutyConflict, submitBlockers } from './reports.policy';
+import { actionsFor, factsOf, FullReport, issuedVersionNo, ReportRow } from './reports.repository';
 
 export const toReportRowDto = (r: ReportRow) => ({
   id: Number(r.id), reportNumber: r.reportNumber, source: r.source, title: r.title, labReference: r.labReference,
@@ -9,6 +9,7 @@ export const toReportRowDto = (r: ReportRow) => ({
   sampleId: Number(r.sampleId), sampleCode: r.sample.sampleCode, sampleDescription: r.sample.description,
   requestId: Number(r.requestId), requestNumber: r.request.requestNumber,
   engineerId: Number(r.engineerId), engineerName: r.engineer.fullName,
+  issueCount: r.issueCount,
 });
 
 export const linkedJobs = (r: FullReport) =>
@@ -21,10 +22,22 @@ export function toReportDetailDto(r: FullReport, actor: AuthUser, unlinkedFailed
     ...toReportRowDto(r),
     version: r.version, ulrNumber: r.ulrNumber, remarks: r.remarks, returnReason: r.returnReason,
     customerDetails: r.customerDetails, productCode: r.productCode, productGroup: r.productGroup,
-    specification: r.specification, environment: r.environment, statement: r.statement, includePhotos: r.includePhotos,
+    specification: r.specification, environment: r.environment, statement: r.statement, includePhotos: r.includePhotos, printFormat: r.printFormat,
     pdfOutdated,
     cancelReason: r.cancelReason, createdBy: r.creator.fullName,
     submittedBy: r.submitter?.fullName ?? null, submittedAt: r.submittedAt,
+    reviewedBy: r.reviewer?.fullName ?? null, reviewedAt: r.reviewedAt,
+    approvedBy: r.approver?.fullName ?? null, approvedAt: r.approvedAt,
+    revisionReason: r.revisionReason,
+    // Explains a missing Approve button to someone who holds that permission.
+    dutyConflict: r.status === 'UNDER_REVIEW'
+      && actor.permissions.includes('reports.approve')
+      ? dutyConflict(factsOf(r), actor.id) : null,
+    issues: r.issues.map((i) => ({
+      id: Number(i.id), issueNo: i.issueNo, revisionNo: i.version.versionNo, reason: i.reason,
+      reviewedBy: i.reviewer.fullName, approvedBy: i.approver.fullName, issuedBy: i.issuer.fullName,
+      issuedAt: i.issuedAt, fileName: i.originalName, sha256: i.sha256,
+    })),
     jobs: r.jobs.map(({ job }) => ({
       id: Number(job.id), jobNumber: job.jobNumber, status: job.status, verdict: job.verdict,
       testName: job.template.name, templateCode: job.template.code, engineerName: job.engineer.fullName,
@@ -49,7 +62,8 @@ export function toReportDetailDto(r: FullReport, actor: AuthUser, unlinkedFailed
     submitBlockers: actions.edit
       ? submitBlockers({
         currentVersion: r.currentVersion, conclusion: r.conclusion, remarks: r.remarks, jobs: linkedJobs(r),
-        source: r.source, pdfOutdated,
+        source: r.source, printFormat: r.printFormat, ulrNumber: r.ulrNumber, pdfOutdated,
+        issuedVersionNo: issuedVersionNo(r),
       })
       : [],
     actions,

@@ -6,6 +6,10 @@ import { requirePermission } from '../../middleware/auth';
 import * as masters from './masters.service';
 import * as templates from './templates.service';
 import * as v from './testmaster.validation';
+import { receiveCsv } from '../equipment/import.upload';
+import * as standardImport from './standard-import.service';
+import { branding } from '../reports/digital/report-pdf';
+import { loadReportTexts } from '../settings/settings.service';
 
 const view = requirePermission('testmaster.view');
 const manage = requirePermission('testmaster.manage');
@@ -36,14 +40,26 @@ function masterRouter<S extends z.ZodTypeAny>(
   return router;
 }
 
-export const testTypeRoutes = masterRouter(v.typeSchema, masters.listTypes, masters.saveType, masters.deleteType);
 export const testStandardRoutes =
   masterRouter(v.standardSchema, masters.listStandards, masters.saveStandard, masters.deleteStandard);
-export const testMethodRoutes = masterRouter(v.methodSchema, masters.listMethods, masters.saveMethod, masters.deleteMethod);
+const bulkImport = requirePermission('testmaster.import');
+testStandardRoutes.post('/import/preview', view, bulkImport, receiveCsv, asyncHandler(async (req, res) => {
+  const { mode } = parse(v.standardImportQuery, req.query);
+  res.json({ data: await standardImport.previewImport(req.file!, mode) });
+}));
+testStandardRoutes.post('/import', view, bulkImport, receiveCsv, asyncHandler(async (req, res) => {
+  const { mode, sha256 } = parse(v.standardCommitQuery, req.query);
+  res.status(201).json({ data: await standardImport.commitImport(req.user!, req.file!, mode, sha256, requestMeta(req)) });
+}));
 
 export const testTemplateRoutes = Router();
 testTemplateRoutes.get('/', view, asyncHandler(async (req, res) => {
   res.json(await templates.list(parse(v.templateListQuery, req.query)));
+}));
+/** Company name and logo for the printed test plan. Must stay above '/:id'. */
+testTemplateRoutes.get('/branding', view, asyncHandler(async (_req, res) => {
+  const { companyName, logo } = branding(await loadReportTexts());
+  res.json({ data: { companyName, logo } });
 }));
 testTemplateRoutes.get('/:id', view, asyncHandler(async (req, res) => {
   res.json({ data: await templates.get(idOf(req)) });

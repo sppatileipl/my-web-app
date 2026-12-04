@@ -7,6 +7,8 @@ import { requirePermission } from '../../middleware/auth';
 import { badRequest, conflict, notFound } from '../../lib/errors';
 import { writeAudit } from '../audit/audit.service';
 import * as v from './masters.validation';
+import { receiveCsv } from '../equipment/import.upload';
+import * as productImport from './product-import.service';
 
 const view = requirePermission('masters.view');
 const manage = requirePermission('masters.manage');
@@ -106,6 +108,16 @@ productRoutes.get('/', view, asyncHandler(async (req, res) => {
     prisma.product.count({ where }),
   ]);
   res.json({ data: rows.map(productDto), meta: { page: q.page, pageSize: q.pageSize, total } });
+}));
+
+const bulkImport = requirePermission('masters.import');
+productRoutes.post('/import/preview', view, bulkImport, receiveCsv, asyncHandler(async (req, res) => {
+  const { mode } = parse(v.productImportQuery, req.query);
+  res.json({ data: await productImport.previewImport(req.file!, mode) });
+}));
+productRoutes.post('/import', view, bulkImport, receiveCsv, asyncHandler(async (req, res) => {
+  const { mode, sha256 } = parse(v.productCommitQuery, req.query);
+  res.status(201).json({ data: await productImport.commitImport(req.user!, req.file!, mode, sha256, requestMeta(req)) });
 }));
 
 productRoutes.post('/', manage, asyncHandler(async (req, res) => {

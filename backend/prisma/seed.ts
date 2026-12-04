@@ -6,24 +6,23 @@ import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import 'dotenv/config';
 import { PERMISSIONS, ROLES, SUPER_ADMIN, grantsToApply } from '../src/config/permissions';
-import { SEED_METHODS, SEED_STANDARDS, SEED_TEMPLATES, SEED_TYPES } from './test-master-seed';
+import { SEED_STANDARDS, SEED_TEMPLATES } from './test-master-seed';
 import { passwordSchema } from '../src/lib/password-policy';
 
 const prisma = new PrismaClient();
 
 const DEPARTMENTS: [string, string, boolean][] = [
   ['LAB', 'TestLab', false],
-  ['RND', 'Research & Development', true],
-  ['QA', 'Quality Assurance', true],
-  ['PROD', 'Production', true],
-  ['PUR', 'Purchase / Incoming Inspection', true],
-  ['DES', 'Design Engineering', true],
+  ['RND', 'Research & Development', false],
+  ['QA', 'Quality Assurance', false],
+  ['PROD', 'Production', false],
+  ['PUR', 'Purchase / Incoming Inspection', false],
+  ['DES', 'Design Engineering', false],
 ];
 
 const DEMO_USERS: [string, string, string, string][] = [
   ['lab.manager@testlab.local', 'Demo Lab Manager', 'LAB_MANAGER', 'LAB'],
   ['lab.engineer@testlab.local', 'Demo Lab Engineer', 'LAB_ENGINEER', 'LAB'],
-  ['qa.engineer@testlab.local', 'Demo QA Engineer', 'QA_ENGINEER', 'QA'],
   ['requester@testlab.local', 'Demo Requester', 'DEPT_REQUESTER', 'RND'],
   ['dept.head@testlab.local', 'Demo Department Head', 'DEPT_HEAD', 'RND'],
   ['auditor@testlab.local', 'Demo Auditor', 'AUDITOR', 'QA'],
@@ -39,7 +38,7 @@ const SAMPLE_EQUIPMENT: [string, string, string, number | null, number | null][]
 ];
 
 /**
- * Adds missing test types, standards, methods and draft templates. A code that was ever
+ * Adds missing standards and draft test plans. A code that was ever
  * used is skipped, so edited or deleted records are not recreated.
  */
 async function seedTestMaster() {
@@ -48,26 +47,14 @@ async function seedTestMaster() {
   if (!author) return;
   const same = (code: string) => ({ equals: code, mode: 'insensitive' as const });
   await prisma.$transaction(async (db) => {
-    for (const [code, name, discipline] of SEED_TYPES) {
-      if (!(await db.testType.findFirst({ where: { code: same(code) } }))) await db.testType.create({ data: { code, name, discipline } });
-    }
     for (const [code, body, title] of SEED_STANDARDS) {
       if (!(await db.testStandard.findFirst({ where: { code: same(code) } }))) await db.testStandard.create({ data: { code, body, title } });
     }
-    for (const [code, name, typeCode, standardCode] of SEED_METHODS) {
-      if (await db.testMethod.findFirst({ where: { code: same(code) } })) continue;
-      const type = await db.testType.findFirst({ where: { code: typeCode, deletedAt: null } });
-      if (!type) continue;
-      const standard = standardCode ? await db.testStandard.findFirst({ where: { code: standardCode, deletedAt: null } }) : null;
-      await db.testMethod.create({ data: { code, name, testTypeId: type.id, standardId: standard?.id ?? null } });
-    }
     for (const t of SEED_TEMPLATES) {
       if (await db.testTemplate.findFirst({ where: { code: t.code } })) continue;
-      const method = await db.testMethod.findFirst({ where: { code: t.method, deletedAt: null } });
-      if (!method) continue;
       const row = await db.testTemplate.create({
         data: {
-          code: t.code, revision: 1, name: t.name, methodId: method.id, layout: t.layout, rowHeading: t.rowHeading,
+          code: t.code, revision: 1, name: t.name, referenceStandard: t.standard, layout: t.layout, rowHeading: t.rowHeading,
           defaultRows: t.defaultRows.join('\n'), procedureText: t.procedureText, createdBy: author.id,
         },
       });

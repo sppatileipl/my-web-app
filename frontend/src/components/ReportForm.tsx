@@ -37,6 +37,7 @@ export function ReportForm({ report, onClose, onSaved }: {
     environment: report?.environment ?? '', statement: report?.statement ?? '',
   });
   const [includePhotos, setPhotos] = useState(report?.includePhotos ?? false);
+  const [printFormat, setPrintFormat] = useState<'INTERNAL' | 'NABL'>(report?.printFormat ?? 'INTERNAL');
   const set = (part: Partial<typeof form>) => setForm((f) => ({ ...f, ...part }));
 
   const options = useQuery({
@@ -61,7 +62,7 @@ export function ReportForm({ report, onClose, onSaved }: {
         // Always sent: an update replaces every field.
         customerDetails: printed.customerDetails.trim() || null, productCode: printed.productCode.trim() || null,
         productGroup: printed.productGroup.trim() || null, specification: printed.specification.trim() || null,
-        environment: printed.environment.trim() || null, statement: printed.statement.trim() || null, includePhotos,
+        environment: printed.environment.trim() || null, statement: printed.statement.trim() || null, includePhotos, printFormat,
         jobIds: jobIds.filter((id) => !jobs.data || jobs.data.some((j) => j.id === id)), equipmentIds,
       };
       if (report) {
@@ -165,6 +166,12 @@ export function ReportForm({ report, onClose, onSaved }: {
         {digital && (
           <fieldset className="space-y-3 rounded-md border border-slate-200 p-3">
             <legend className="px-1 text-sm font-medium text-slate-700">{t('printedDetails')}</legend>
+            <Field label={t('printFormat')} hint={t(printFormat === 'NABL' ? 'printFormatNablHint' : 'printFormatInternalHint')}>
+              <select className="input" value={printFormat} onChange={(e) => setPrintFormat(e.target.value as 'INTERNAL' | 'NABL')}>
+                <option value="INTERNAL">{t('printFormatInternal')}</option>
+                <option value="NABL">{t('printFormatNabl')}</option>
+              </select>
+            </Field>
             <p className="text-xs text-slate-500">{t('autoFillHint')}</p>
             {printedField('customerDetails', 'customerDetails', 1000, 3, 'customerDetailsHint')}
             <div className="grid gap-3 sm:grid-cols-2">

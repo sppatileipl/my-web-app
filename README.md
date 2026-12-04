@@ -1,5 +1,16 @@
-# TestLab Management System: Phases 1 to 7
+# TestLab Management System (version 1.5.0)
 
+Report print formats (Internal and NABL): see `docs/REPORT-PRINT-FORMAT.md`.
+
+Test standards CSV import: see `docs/STANDARD-IMPORT.md`.
+
+Product page, CSV product import and product search in test requests: see `docs/PRODUCT-IMPORT.md`.
+Global search and "My work": see `docs/SEARCH-MYWORK.md`.
+UI polish: grouped menu and cleaner look, see `docs/UI-POLISH.md`.
+Phase 10 adds the audit trail screen, settings and deployment: see `docs/PHASE10.md` and `docs/DEPLOYMENT.md`.
+Phase 9 adds dashboards, analytics and Excel/CSV/PDF exports: see `docs/PHASE9.md`.
+Phase 8B adds in-app notifications and reminders: see `docs/PHASE8B.md`.
+Phase 8A adds review, approval and issue of reports: see `docs/PHASE8A.md`.
 Phase 7 adds digital PDF reports: see `docs/PHASE7.md`.
 Phase 6 adds manual report upload with revisions: see `docs/PHASE6.md`.
 Phase 5B adds test jobs, scheduling and result entry: see `docs/PHASE5B.md`.

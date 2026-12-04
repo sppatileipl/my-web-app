@@ -17,10 +17,18 @@ import { TestMasterPage } from './pages/TestMasterPage';
 import { TemplateDetailPage } from './pages/TemplateDetailPage';
 import { TemplateFormPage } from './pages/TemplateFormPage';
 import { MastersPage } from './pages/MastersPage';
+import { ProductImportPage } from './pages/ProductImportPage';
+import { StandardImportPage } from './pages/StandardImportPage';
 import { TestJobsPage } from './pages/TestJobsPage';
 import { TestJobDetailPage } from './pages/TestJobDetailPage';
 import { SchedulePage } from './pages/SchedulePage';
 import { ReportsPage } from './pages/ReportsPage';
+import { AuditPage } from './pages/AuditPage';
+import { MyWorkPage } from './pages/MyWorkPage';
+import { SettingsPage } from './pages/SettingsPage';
+import { AnalyticsPage } from './pages/AnalyticsPage';
+import { NotificationsPage } from './pages/NotificationsPage';
+import { IssuedReportsPage } from './pages/IssuedReportsPage';
 import { ReportDetailPage } from './pages/ReportDetailPage';
 import { ChangePasswordPage, ForgotPasswordPage, LoginPage, ResetPasswordPage } from './pages/AuthPages';
 import { HomePage } from './pages/HomePage';
@@ -67,6 +75,7 @@ export function App() {
           <Route path="/calibration" element={<Guard permission="equipment.view"><CalibrationPage /></Guard>} />
           <Route path="/maintenance" element={<Guard permission="equipment.view"><MaintenancePage /></Guard>} />
           <Route path="/test-master" element={<Guard permission="testmaster.view"><TestMasterPage /></Guard>} />
+          <Route path="/test-master/standards/import" element={<Guard permission="testmaster.import"><StandardImportPage /></Guard>} />
           <Route path="/test-master/templates/new" element={<Guard permission="testmaster.manage"><TemplateFormPage /></Guard>} />
           <Route path="/test-master/templates/:id" element={<Guard permission="testmaster.view"><TemplateDetailPage /></Guard>} />
           <Route path="/test-master/templates/:id/edit" element={<Guard permission="testmaster.manage"><TemplateFormPage /></Guard>} />
@@ -74,8 +83,15 @@ export function App() {
           <Route path="/test-jobs/:id" element={<Guard permission="jobs.view"><TestJobDetailPage /></Guard>} />
           <Route path="/schedule" element={<Guard permission="jobs.view"><SchedulePage /></Guard>} />
           <Route path="/reports" element={<Guard permission="reports.view"><ReportsPage /></Guard>} />
+          <Route path="/analytics" element={<Guard permission="analytics.view"><AnalyticsPage /></Guard>} />
+          <Route path="/audit" element={<Guard permission="audit.view"><AuditPage /></Guard>} />
+          <Route path="/my-work" element={<MyWorkPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/notifications" element={<NotificationsPage />} />
+          <Route path="/issued-reports" element={<Guard permission="reports.view_issued"><IssuedReportsPage /></Guard>} />
           <Route path="/reports/:id" element={<Guard permission="reports.view"><ReportDetailPage /></Guard>} />
           <Route path="/masters" element={<Guard permission="masters.view"><MastersPage /></Guard>} />
+          <Route path="/masters/import" element={<Guard permission="masters.import"><ProductImportPage /></Guard>} />
           <Route path="/users" element={<Guard permission="users.view"><UsersPage /></Guard>} />
           <Route path="/departments" element={<Guard permission="departments.view"><DepartmentsPage /></Guard>} />
           <Route path="/roles" element={<Guard permission="roles.view"><RolesPage /></Guard>} />

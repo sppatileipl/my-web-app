@@ -6,21 +6,23 @@ export type Verdict = 'PASS' | 'FAIL' | 'OBSERVATION' | 'NA';
 export type Layout = 'TABLE' | 'CHECKLIST' | 'LOG';
 
 export interface Parameter {
-  key: string; name: string; clauseNo: string | null; specification: string | null; kind: Kind; scope: Scope;
+  key: string; name: string; clauseNo: string | null; specification: string | null; condition: string | null; kind: Kind; scope: Scope;
   unit: string | null; decimals: number | null; min: number | null; max: number | null; nominal: number | null;
   formula: string | null; required: boolean;
 }
 export interface TemplateHeader {
   id: number; code: string; revision: number; name: string; layout: Layout; status: string;
-  methodId: number; methodCode: string; methodName: string; testTypeName: string; standardCode: string | null; updatedAt: string;
+  referenceStandard: string | null; updatedAt: string;
 }
 export type TemplateRow = TemplateHeader & { parameterCount: number };
 export interface Template extends TemplateHeader {
+  planDate: string | null; noOfSamples: string | null;
+  preparedDesignation: string | null; approvedDesignation: string | null;
   procedureText: string | null; acceptanceCriteria: string | null; rowHeading: string; defaultRows: string[];
   version: number; createdBy: string; activatedBy: string | null; activatedAt: string | null;
   parameters: Parameter[]; revisions: { id: number; revision: number; status: string }[];
 }
-export interface Method { id: number; code: string; name: string; status: string }
+export interface StandardOption { id: number; code: string; name: string }
 
 export interface Entry { value?: string; verdict?: Verdict | null }
 export type Entries = Record<string, Entry>;

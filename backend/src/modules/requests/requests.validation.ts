@@ -49,3 +49,5 @@ export const attachmentParams = z.object({
   id: z.coerce.number().int().positive(),
   attachmentId: z.coerce.number().int().positive(),
 });
+
+export const productOptionsQuery = z.object({ q: z.string().trim().max(60).default('') });

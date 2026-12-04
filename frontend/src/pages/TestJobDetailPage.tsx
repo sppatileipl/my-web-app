@@ -29,7 +29,7 @@ export function TestJobDetailPage() {
 type Action = { path: string; method: string; body: object };
 
 function Job({ job, reload }: { job: JobDetail; reload: () => Promise<unknown> }) {
-  const { t } = useAuth();
+  const { t, can } = useAuth();
   const navigate = useNavigate();
   const client = useQueryClient();
   const [editing, setEditing] = useState(false);
@@ -58,7 +58,19 @@ function Job({ job, reload }: { job: JobDetail; reload: () => Promise<unknown> }
   const submit = () => {
     if (window.confirm(t('confirmSubmitJob'))) act.mutate({ path: '/submit', method: 'POST', body: { version: job.version } });
   };
-  const locked = dirty || act.isPending;
+  // One step to a digital report draft with its PDF, from this job and the other finished tests of the sample.
+  const quick = useMutation({
+    mutationFn: async (printFormat: 'INTERNAL' | 'NABL') =>
+      (await api<{ data: { id: number; pdfError: string | null } }>('/reports/quick', 'POST', { jobId: job.id, printFormat })).data,
+    onSuccess: (r) => {
+      client.invalidateQueries({ queryKey: ['reports'] });
+      navigate(`/reports/${r.id}`, { state: { pdfError: r.pdfError } });
+    },
+  });
+  const makeReport = (format: 'INTERNAL' | 'NABL') => {
+    if (window.confirm(t('confirmQuickReport'))) quick.mutate(format);
+  };
+  const locked = dirty || act.isPending || quick.isPending;
   const a = job.actions;
   const facts: [string, string][] = [
     [t('samples'), `${job.sampleCode} · ${job.sampleDescription}`],
@@ -84,13 +96,23 @@ function Job({ job, reload }: { job: JobDetail; reload: () => Promise<unknown> }
         <div className="flex flex-wrap gap-2">
           <Link to="/test-jobs" className="btn-secondary">{t('testJobs')}</Link>
           <Link to={`/samples/${job.sampleId}`} className="btn-secondary">{job.sampleCode}</Link>
+          {job.status === 'SUBMITTED' && can('reports.prepare') && (
+            <>
+              <button className="btn-primary" disabled={locked} onClick={() => makeReport('INTERNAL')}>
+                {t(quick.isPending ? 'working' : 'createReportFromJob')} · {t('printFormatInternalShort')}
+              </button>
+              <button className="btn-secondary" disabled={locked} onClick={() => makeReport('NABL')}>
+                {t('createReportFromJob')} · {t('printFormatNablShort')}
+              </button>
+            </>
+          )}
           {a.edit && <button className="btn-secondary" disabled={locked} onClick={() => setEditing(true)}>{t('editPlan')}</button>}
           {a.cancel && <button className="btn-secondary" disabled={locked} onClick={() => withReason('/cancel', 'POST', t('reasonForCancel'))}>{t('cancelJob')}</button>}
           {a.reopen && <button className="btn-secondary" disabled={locked} onClick={() => withReason('/reopen', 'POST', t('reasonForReopen'))}>{t('reopenJob')}</button>}
           {a.remove && !job.startedAt && <button className="btn-secondary !text-red-700" disabled={locked} onClick={() => withReason('', 'DELETE', t('reasonForDelete'))}>{t('deleteJob')}</button>}
         </div>
       </div>
-      <ErrorBox message={act.error ? errorText(act.error) : ''} />
+      <ErrorBox message={act.error ? errorText(act.error) : quick.error ? errorText(quick.error) : ''} />
       {job.calibrationLapsed && <ErrorBox message={t('calibrationLapsedWarning')} />}
 
       <div className="grid gap-4 lg:grid-cols-3">

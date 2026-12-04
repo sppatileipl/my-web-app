@@ -8,6 +8,17 @@ import { ReportData, ReportJobData, ReportParameter } from './report-types';
 export interface ReportBranding {
   companyName: string; labName: string; address: string; formatNo: string; amendment: string;
   disclaimer: string; decisionRule: string; logo: string | null;
+  /** Accreditation mark printed in the header of NABL reports. A file, so it is not part of the saved texts. */
+  nablLogo?: string | null;
+  /** Absent in the texts saved with revisions made before the print formats existed. */
+  nablCertificate?: string; nablNote?: string; nablAmendment?: string;
+}
+export interface Signature { name: string; role: string; date: string }
+/** Present only on the final PDF made when an approved report is issued. */
+export interface IssueInfo {
+  issueNo: number; date: string; reviewer: Signature; approver: Signature;
+  /** From issue 2: why it was revised, and the date of the issue it replaces. */
+  revision: { reason: string; replacesDate: string } | null;
 }
 export interface RenderOptions {
   branding: ReportBranding;
@@ -15,6 +26,7 @@ export interface RenderOptions {
   revisionLabel: string;
   /** Data URIs by attachment id. */
   photos: Map<number, string>;
+  issue?: IssueInfo;
 }
 
 export const esc = (value: unknown) => String(value ?? '')
@@ -43,6 +55,13 @@ const heading = (p: ReportParameter) =>
 const table = (head: string[], rows: string[], css = '') =>
   `<table class="${css}"><thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`;
 
+/** "Label :- value" lines, as in the company report format. */
+const facts = (rows: [string, string][]) =>
+  `<table class="facts">${rows.map(([k, v]) => `<tr><th>${k}</th><td class="colon">:-</td><td>${v}</td></tr>`).join('')}</table>`;
+
+/** The large grey word behind every page, taken from the first word of the company name, e.g. "ELCOM". */
+export const watermarkText = (b: { companyName: string }) => (b.companyName.trim().split(/\s+/)[0] ?? '').toUpperCase();
+
 /** One list of parameter, requirement, observation and result. */
 function listTable(parameters: ReportParameter[], cells: Record<string, CellResult>) {
   return table(['Clause', 'Parameter', 'Requirement / limit', 'Observation', 'Result'], parameters.map((p) =>
@@ -70,8 +89,10 @@ function rowTables(job: ReportJobData, parameters: ReportParameter[]) {
         + part.map((p) => {
           const cell = r.values[p.key];
           const failed = cell?.verdict === 'FAIL' ? ' fail' : '';
-          // A pass/fail reading has no separate value to print.
-          const shown = cell?.display ? observed(cell) : esc(verdictText(cell?.verdict ?? null));
+          const verdict = esc(verdictText(cell?.verdict ?? null));
+          // A pass/fail cell may carry a reading; its verdict must still be printed with it.
+          const shown = !cell?.display ? verdict
+            : p.kind === 'PASS_FAIL' && cell.verdict ? `${observed(cell)}<br>${verdict}` : observed(cell);
           return `<td class="c${failed}">${shown}</td>`;
         }).join('')
         + (last ? verdictCell(r.verdict) : '') + '</tr>'));
@@ -106,21 +127,23 @@ function annexure(job: ReportJobData, number: number, photos: Map<number, string
         + `<td>${text(l.remarks)}</td></tr>`));
   }
   const pictures = job.photos.filter((p) => photos.has(p.id));
-  if (pictures.length) {
-    body += '<h4>Photographs</h4><div class="photos">' + pictures.map((p) =>
-      `<figure><img src="${esc(photos.get(p.id))}" alt=""><figcaption>${esc(p.name)}</figcaption></figure>`).join('') + '</div>';
-  }
+  const photoHtml = '<div class="photos">' + pictures.map((p) =>
+    `<figure><img src="${esc(photos.get(p.id))}" alt=""><figcaption>${esc(p.name)}</figcaption></figure>`).join('') + '</div>';
 
-  const facts: [string, string][] = [
-    ['Job number', esc(job.jobNumber)], ['Test method', esc(job.method)], ['Standard', esc(job.standard ?? '--')],
+  const jobFacts: [string, string][] = [
+    ['Job number', esc(job.jobNumber)], ['Test plan', esc(job.method)], ['Standard', esc(job.standard ?? '--')],
     ['Test dates', `${printDate(job.startedOn)} to ${printDate(job.endedOn)}`], ['Tested by', esc(job.engineerName)],
     ...(job.acceptanceCriteria ? [['Acceptance criteria', text(job.acceptanceCriteria)] as [string, string]] : []),
   ];
-  return `<section class="annexure"><h2>ANNEXURE ${number}</h2><h3>Test: ${esc(job.testName)}</h3>`
-    + `<table class="facts">${facts.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join('')}</table>${body}`
+  // The photographs have their own numbered heading, as "3) Photo of sample" in the company format.
+  const photoBlock = pictures.length ? `<h4 class="num">3) <u>Photo of sample</u>:-</h4>${photoHtml}` : '';
+  return `<section class="annexure"><h2 class="annex">ANNEXURE ${number}</h2>`
+    + `<h4 class="num">1) <u>Test</u>:- ${esc(job.testName)}</h4>${facts(jobFacts)}`
+    + `<h4 class="num">2) <u>Observation Table</u>:-</h4>${body}`
     + (job.calibrationLapsed ? '<p class="fail">Calibration of equipment lapsed during this test.</p>' : '')
-    + (job.remarks ? `<p><b>Remarks:</b> ${text(job.remarks)}</p>` : '')
-    + `<p class="result"><b>Result:</b> <span class="${job.verdict === 'FAIL' ? 'fail' : ''}">${esc(verdictText(job.verdict))}</span></p></section>`;
+    + (job.remarks ? `<p><b><u>Remarks</u>:-</b> ${text(job.remarks)}</p>` : '')
+    + `<p class="result"><b><u>Result</u>:-</b> <span class="${job.verdict === 'FAIL' ? 'fail' : ''}">${esc(verdictText(job.verdict))}</span></p>`
+    + `${photoBlock}</section>`;
 }
 
 const unique = (values: (string | null)[]) => [...new Set(values.filter(Boolean))].join('; ') || '--';
@@ -140,17 +163,22 @@ export function renderBody(data: ReportData, options: RenderOptions): string {
     ['Identification of test items', esc(items)],
     ['Number of samples', esc(data.quantity)],
     ['Test request / project', `${esc(data.requestNumber)} / ${esc(data.projectName)}`],
-    ['Method of test', esc(unique(data.jobs.map((j) => j.method)))],
+    ['Report date', printDate(data.reportDate)],
+    ['Test plan', esc(unique(data.jobs.map((j) => j.method)))],
     ['Standard', esc(unique(data.jobs.map((j) => j.standard)))],
-    ['Discipline', esc(unique(data.jobs.map((j) => j.discipline)))],
+    // Only plans made while test types existed have a discipline.
+    ...(data.jobs.some((j) => j.discipline)
+      ? [['Discipline', esc(unique(data.jobs.map((j) => j.discipline)))] as [string, string]] : []),
     ['Group', esc(data.productGroup ?? '--')],
     ['Date of receipt of the test items', printDate(data.receivedOn)],
     ['Date(s) of performance of test', performed],
     ...(data.environment ? [['Environmental conditions', text(data.environment)] as [string, string]] : []),
     ['Statement of conformity', `<b>${text(data.statement)}</b>`],
   ];
-  const summary = table(['Sr. No.', 'Test name', 'Result', 'Details'], data.jobs.map((j, i) =>
-    `<tr><td class="c">${i + 1}</td><td>${esc(j.testName)}</td>${verdictCell(j.verdict)}<td class="c">Annexure ${i + 1}</td></tr>`));
+  const summary = table(['Sr. No.', 'Test Name', 'Test Result', 'Limit'], data.jobs.map((j, i) =>
+    `<tr><td class="c">${i + 1}</td><td>${esc(j.testName)}</td>`
+    + `<td class="c">Annexure ${i + 1}<br><span class="${j.verdict === 'FAIL' ? 'fail' : ''}">${esc(verdictText(j.verdict))}</span></td>`
+    + '<td class="c">As in specification</td></tr>'), 'summary');
   const equipment = data.equipment.length
     ? '<h3>Test equipment used</h3>' + table(
       ['Equipment ID', 'Name', 'Make / model', 'Serial no.', 'Calibration certificate', 'Valid up to'],
@@ -161,9 +189,20 @@ export function renderBody(data: ReportData, options: RenderOptions): string {
   const annexureNote = data.jobs.length === 1
     ? 'Annexure 1 forms an integral part of this test report.'
     : `Annexures 1 to ${data.jobs.length} form an integral part of this test report.`;
-  const signatures = table(['Tested by', 'Reviewed by', 'Authorized by'], [
-    `<tr class="sign"><td>${esc(unique(data.jobs.map((j) => j.engineerName)))}</td><td>Pending</td><td>Pending</td></tr>`,
-  ], 'signatures');
+  const mark = watermarkText(options.branding);
+  const issue = options.issue;
+  const signed = (s: Signature | undefined) =>
+    (s ? `<b>${esc(s.name)}</b><br>${esc(s.role)}<br>${printDate(s.date)}` : 'Pending');
+  const signatures = '<table class="signatures"><tr>'
+    + [['Tested by', esc(unique(data.jobs.map((j) => j.engineerName)))],
+      ['Reviewed by', signed(issue?.reviewer)], ['Authorized by', signed(issue?.approver)]]
+      .map(([label, who]) => `<td><div class="space"></div><b>${label}</b><br>${who}</td>`).join('')
+    + '</tr></table>'
+    + (issue ? '<p class="c">Reviewed and authorized electronically in the TestLab Management System. No handwritten signature.</p>' : '');
+  const replaces = issue?.revision
+    ? `<p><b>Revised report:</b> issue ${issue.issueNo} replaces issue ${issue.issueNo - 1} dated ${printDate(issue.revision.replacesDate)}. `
+      + `Reason: ${text(issue.revision.reason)}</p>`
+    : '';
 
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc(data.reportNumber)}</title><style>
   * { box-sizing: border-box; }
@@ -173,12 +212,17 @@ export function renderBody(data: ReportData, options: RenderOptions): string {
   h3 { font-size: 10.5pt; margin: 10px 0 5px; break-after: avoid; }
   h4 { font-size: 10pt; margin: 9px 0 4px; break-after: avoid; }
   table { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
-  th, td { border: 1px solid #555; padding: 3px 5px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+  th, td { border: 1px solid #000; padding: 3px 5px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
   th { overflow-wrap: normal; } /* headings such as "Phase" are not broken inside a word */
-  thead th { background: #e8eef7; text-align: center; }
+  thead th { text-align: center; }
   thead { display: table-header-group; }
   tr { break-inside: avoid; }
-  table.facts th { width: 31%; font-weight: bold; }
+  table.facts { margin-bottom: 8px; }
+  table.facts th, table.facts td { border: 0; padding: 2px 4px; }
+  table.facts th { width: 34%; font-weight: bold; }
+  table.facts td.colon { width: 4%; font-weight: bold; }
+  h4.num { margin: 10px 0 5px; }
+  h2.annex { text-decoration: underline; margin: 4px 0 8px; }
   table.small { font-size: 8.5pt; }
   .c { text-align: center; }
   .fail { color: #b00020; font-weight: bold; }
@@ -189,26 +233,34 @@ export function renderBody(data: ReportData, options: RenderOptions): string {
   figure img { max-width: 100%; max-height: 80mm; }
   figcaption { font-size: 8pt; }
   .closing { break-inside: avoid; }
-  .signatures td { height: 24mm; text-align: center; vertical-align: bottom; width: 33.3%; }
+  .decision { font-size: 9pt; }
+  table.signatures td { border: 0; text-align: center; vertical-align: bottom; width: 33.3%; }
+  .signatures .space { height: 18mm; }
   .end { text-align: center; font-weight: bold; margin-top: 10px; }
-  /* Repeats on every printed page. Reports are approved from Phase 8. */
+  /* The grey brand word of the company format, repeated behind every printed page. */
+  .brandmark { position: fixed; top: 38%; left: 0; right: 0; text-align: center; transform: rotate(-45deg);
+    font-family: "Times New Roman", serif; font-size: 150pt; font-weight: bold; color: rgba(0, 0, 0, 0.09);
+    z-index: -1; pointer-events: none; }
+  /* Repeats on every printed page of a PDF that is not the issued copy. */
   .watermark { position: fixed; top: 42%; left: 0; right: 0; text-align: center; transform: rotate(-30deg);
     font-size: 54pt; font-weight: bold; color: rgba(190, 0, 0, 0.13); z-index: 10; pointer-events: none; }
   </style></head><body>
-  <div class="watermark">NOT APPROVED</div>
+  ${mark ? `<div class="brandmark">${esc(mark)}</div>` : ''}
+  ${issue ? '' : '<div class="watermark">NOT APPROVED</div>'}
   <h1>${esc(data.title)}</h1>
-  <table class="facts">${details.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join('')}</table>
+  ${replaces}
+  ${facts(details)}
   ${data.specification ? `<h3>Specification</h3><p>${text(data.specification)}</p>` : ''}
   <h3>Summary of results</h3>${summary}
-  <p>Note: ${annexureNote}</p>
+  <p><b>Note</b> :- ${annexureNote}</p>
   <p><b>Overall conclusion:</b> <span class="${data.conclusion === 'FAIL' ? 'fail' : ''}">${esc(verdictText(data.conclusion))}</span></p>
-  ${data.remarks ? `<p><b>Remarks:</b> ${text(data.remarks)}</p>` : ''}
+  ${data.remarks ? `<p><b>Remarks</b> :- ${text(data.remarks)}</p>` : ''}
   ${equipment}
   ${data.jobs.map((j, i) => annexure(j, i + 1, options.photos)).join('')}
   <div class="closing">
-    <p><b>Note:</b> ${text(options.branding.decisionRule)}</p>
+    <p class="decision"><b>Note :-</b> ${text(options.branding.decisionRule)}</p>
     ${signatures}
-    <p class="end">*** End of Report ***</p>
+    <p class="end">***End of Report***</p>
   </div>
   </body></html>`;
 }
@@ -216,31 +268,38 @@ export function renderBody(data: ReportData, options: RenderOptions): string {
 /** Chromium prints these two on every page. Their styles must be inline and sizes explicit. */
 export function renderHeader(data: ReportData, options: RenderOptions): string {
   const b = options.branding;
-  const logo = b.logo ? `<img src="${esc(b.logo)}" style="height:19mm">` : '';
-  return `<div style="font-family:Arial,sans-serif;font-size:8.5pt;width:100%;padding:0 12mm;color:#111">
+  const nabl = data.printFormat === 'NABL';
+  const logo = b.logo ? `<img src="${esc(b.logo)}" style="height:25mm">` : '';
+  const accreditation = nabl && b.nablLogo ? `<img src="${esc(b.nablLogo)}" style="height:25mm">` : '';
+  const issued = options.issue ? printDate(options.issue.date) : 'Not issued';
+  return `<div style="font-family:Arial,sans-serif;font-size:9pt;width:100%;padding:0 12mm;color:#111">
   <table style="width:100%;border-collapse:collapse"><tr>
-    <td style="width:24mm">${logo}</td>
-    <td style="text-align:center">
-      <div style="font-size:10pt">${esc(b.labName)}</div>
-      <div style="font-size:13pt;font-weight:bold">${esc(b.companyName)}</div>
-      <div>${esc(b.address)}</div>
-      ${data.ulrNumber ? `<div>ULR no.: ${esc(data.ulrNumber)}</div>` : ''}
-      <div style="font-size:11pt;font-weight:bold">Test Report</div>
-    </td><td style="width:24mm"></td>
+    <td style="width:34mm;vertical-align:middle">${logo}</td>
+    <td style="text-align:center;vertical-align:middle">
+      <div style="font-size:11pt;font-weight:bold">${esc(b.labName)} ${esc(b.companyName)}</div>
+      <div style="font-size:8.5pt;font-weight:bold;margin-top:2mm">Address:- ${esc(b.address)}</div>
+    </td>
+    <td style="width:34mm;text-align:right;vertical-align:middle">${accreditation}</td>
   </tr></table>
-  <table style="width:100%;border-collapse:collapse;border-top:1px solid #333;border-bottom:1px solid #333"><tr>
-    <td>Test report no.: <b>${esc(data.labReference ?? data.reportNumber)}</b></td>
-    <td style="text-align:center">System ref.: ${esc(data.reportNumber)} · ${esc(options.revisionLabel)}</td>
-    <td style="text-align:right">Report date: ${printDate(data.reportDate)} · Not issued</td>
+  ${data.ulrNumber ? `<div style="text-align:right;font-size:9.5pt;font-weight:bold;margin-top:1mm">ULR no.- ${esc(data.ulrNumber)}</div>` : ''}
+  <div style="text-align:center;font-size:12pt;font-weight:bold;margin-top:1mm">Test Report</div>
+  <table style="width:100%;border-collapse:collapse;border-top:1px solid #000;margin-top:1mm"><tr style="font-weight:bold">
+    <td style="padding-top:1mm">Test Report no :- ${esc(data.labReference ?? data.reportNumber)}</td>
+    <td style="text-align:center;font-weight:normal;font-size:7.5pt;padding-top:1mm">Ref. ${esc(data.reportNumber)} · ${esc(options.revisionLabel)}</td>
+    <td style="text-align:right;padding-top:1mm">Date of issue of Report:- ${issued}</td>
   </tr></table></div>`;
 }
 
-export function renderFooter(options: RenderOptions): string {
+export function renderFooter(options: RenderOptions, printFormat?: 'NABL'): string {
   const b = options.branding;
-  const control = [b.formatNo ? `Format no. ${b.formatNo}` : '', b.amendment ? `Amend no./date: ${b.amendment}` : '']
-    .filter(Boolean).join(' · ');
+  const nabl = printFormat === 'NABL';
+  const amendment = (nabl && b.nablAmendment) || b.amendment;
+  const control = [b.formatNo ? `Format no. ${esc(b.formatNo)}` : '', amendment ? `Amend No./ Date:- ${esc(amendment)}` : '']
+    .filter(Boolean).join('<br>');
+  const notice = `${esc(b.disclaimer)}${nabl && b.nablNote ? ` ${esc(b.nablNote)}` : ''}`;
+  // The internal format prints the notice in bold, the NABL format in plain type.
   return `<div style="font-family:Arial,sans-serif;width:100%;padding:0 12mm;color:#111">
-  <div style="border-top:1px solid #333;padding-top:2px;font-size:7pt;text-align:justify">${esc(b.disclaimer)}</div>
-  <table style="width:100%;font-size:8pt"><tr><td>${esc(control)}</td>
-  <td style="text-align:right">Page <span class="pageNumber"></span> of <span class="totalPages"></span></td></tr></table></div>`;
+  <div style="padding-top:2px;font-size:7pt;text-align:justify;${nabl ? '' : 'font-weight:bold;'}">${notice}</div>
+  <table style="width:100%;font-size:7.5pt;margin-top:2mm"><tr><td style="${nabl ? '' : 'font-weight:bold;'}">${control}</td>
+  <td style="text-align:right;font-size:9pt;vertical-align:bottom">Page <span class="pageNumber"></span> of <span class="totalPages"></span></td></tr></table></div>`;
 }

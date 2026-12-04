@@ -146,3 +146,15 @@ test('template parameter rules', () => {
   assert.deepEqual(fields([p('a', { kind: 'PASS_FAIL' }), p('c', { kind: 'CALCULATED', formula: 'a' })]), ['formula']);
   assert.deepEqual(fields([p('c', { kind: 'CALCULATED', formula: 'c + 1' })]), ['formula']);
 });
+
+test('a reading on a pass or fail item is kept but does not decide the verdict', () => {
+  const defs = [p('hv', { kind: 'PASS_FAIL' })];
+  const run = (entry: { value?: string; verdict?: 'PASS' | null }) =>
+    e.evaluate(defs, { common: {}, rows: [{ label: '1', values: { hv: entry } }] });
+  const judged = run({ value: '1500 V, 60 s', verdict: 'PASS' });
+  assert.equal(judged.rows[0].values.hv.display, '1500 V, 60 s');
+  assert.equal(judged.verdict, 'PASS');
+  const notJudged = run({ value: '1500 V, 60 s' });
+  assert.equal(notJudged.complete, false);
+  assert.equal(notJudged.verdict, null);
+});

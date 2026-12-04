@@ -11,6 +11,8 @@ const schema = z.object({
   APP_URL: z.string().url().default('http://localhost:5173'),
   COOKIE_SECURE: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),
+  // Folder of the built frontend (frontend/dist). Leave unset in development and with Docker.
+  SERVE_FRONTEND_DIR: z.string().optional(),
   UPLOAD_DIR: z.string().min(1).default('storage/uploads'),
   MAX_UPLOAD_MB: z.coerce.number().int().min(1).max(50).default(10),
   // Fixed text of digital reports. Change it in .env to match the controlled report format.

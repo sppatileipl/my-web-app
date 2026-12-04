@@ -1,5 +1,6 @@
 /** List and form for the three simple test master tables. */
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorText, fetchAll, Page, qs } from '../lib/api';
 import { useAuth } from '../lib/auth';
@@ -7,7 +8,7 @@ import { Key } from '../i18n/translations';
 import { Column, DataTable } from './DataTable';
 import { ErrorBox, Field, Modal, StatusBadge, useDebounced } from './ui';
 
-export type MasterKind = 'test-methods' | 'test-standards' | 'test-types';
+export type MasterKind = 'test-standards';
 type Row = { id: number; code: string; name: string; status: string } & Record<string, string | number | null>;
 
 interface FieldDef {
@@ -21,12 +22,6 @@ interface FieldDef {
 }
 
 const FIELDS: Record<MasterKind, FieldDef[]> = {
-  'test-types': [
-    { key: 'code', label: 'code', max: 20, required: true },
-    { key: 'name', label: 'name', max: 160, required: true },
-    { key: 'discipline', label: 'discipline', max: 80, required: true },
-    { key: 'description', label: 'description', max: 1000, type: 'textarea' },
-  ],
   'test-standards': [
     { key: 'code', label: 'standardNumber', max: 60, required: true },
     { key: 'body', label: 'standardBody', options: ['IS', 'IEC', 'ISO', 'ASTM', 'UL', 'CUSTOMER', 'OTHER'], required: true },
@@ -34,19 +29,9 @@ const FIELDS: Record<MasterKind, FieldDef[]> = {
     { key: 'edition', label: 'edition', max: 40 },
     { key: 'customerId', label: 'customer', from: { path: '/customers', permission: 'masters.view' }, show: 'customerName' },
   ],
-  'test-methods': [
-    { key: 'code', label: 'code', max: 30, required: true },
-    { key: 'name', label: 'name', max: 200, required: true },
-    { key: 'testTypeId', label: 'testType', from: { path: '/test-types', permission: 'testmaster.view' }, show: 'testTypeName', required: true },
-    { key: 'standardId', label: 'standard', from: { path: '/test-standards', permission: 'testmaster.view' }, show: 'standardCode' },
-    { key: 'clauseNo', label: 'clauseNo', max: 40 },
-    { key: 'sopReference', label: 'sopReference', max: 120 },
-    { key: 'estimatedHours', label: 'estimatedHours', type: 'number' },
-    { key: 'description', label: 'description', max: 4000, type: 'textarea' },
-  ],
 };
 
-const NUMERIC_KEYS = ['customerId', 'testTypeId', 'standardId', 'estimatedHours'];
+const NUMERIC_KEYS = ['customerId', 'standardId', 'estimatedHours'];
 const LIST_HIDDEN = ['description', 'title'];
 
 export function SimpleMaster({ kind }: { kind: MasterKind }) {
@@ -94,6 +79,9 @@ export function SimpleMaster({ kind }: { kind: MasterKind }) {
       <div className="flex flex-wrap gap-2">
         <input className="input max-w-sm" type="search" maxLength={100} placeholder={t('search')} aria-label={t('search')} value={search}
           onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
+        {kind === 'test-standards' && can('testmaster.import') && (
+          <Link to="/test-master/standards/import" className="btn-secondary">{t('importStandards')}</Link>
+        )}
         {can('testmaster.manage') && <button className="btn-primary" onClick={() => setEditing('new')}>{t('addNew')}</button>}
       </div>
       <ErrorBox message={failure ? errorText(failure) : ''} />

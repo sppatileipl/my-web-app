@@ -12,6 +12,10 @@ export const list = async (req: Request, res: Response) => {
 export const options = async (req: Request, res: Response) => {
   res.json({ data: await service.formOptions(req.user!) });
 };
+export const productOptions = async (req: Request, res: Response) => {
+  const { q } = parse(v.productOptionsQuery, req.query);
+  res.json({ data: await service.productOptions(q) });
+};
 export const get = async (req: Request, res: Response) => {
   res.json({ data: await service.getRequest(req.user!, idOf(req)) });
 };

@@ -18,11 +18,6 @@ const code = (max: number) =>
     .regex(/^[A-Z0-9][A-Z0-9_./-]*$/, 'Use letters, numbers and - _ . /');
 const status = z.enum(['ACTIVE', 'INACTIVE']);
 
-export const typeSchema = z.object({
-  code: code(20), name: text(2, 160, 'Name is required'), discipline: text(2, 80, 'Discipline is required'),
-  description: optionalText(1000), status,
-}).strict();
-
 export const standardSchema = z.object({
   // Standard numbers contain spaces and colons, for example "IEC 60309-1:2021".
   code: z.string().trim().min(2, 'Standard number is required').max(60),
@@ -30,12 +25,6 @@ export const standardSchema = z.object({
   customerId: id.nullable(), status,
 }).strict().refine((v) => v.body === 'CUSTOMER' || v.customerId === null,
   { path: ['customerId'], message: 'Only a customer-specific standard has a customer' });
-
-export const methodSchema = z.object({
-  code: code(30), name: text(2, 200, 'Name is required'), testTypeId: id, standardId: id.nullable(),
-  clauseNo: optionalText(40), sopReference: optionalText(120), description: optionalText(4000),
-  estimatedHours: z.number().positive('Must be more than zero').max(99_999).multipleOf(0.01).nullable(), status,
-}).strict();
 
 const limit = z.number().finite()
   .refine((v) => Math.abs(v) < MAX_MAGNITUDE, 'The number is too large')
@@ -48,6 +37,8 @@ export const parameterSchema = z.object({
   name: text(1, 200, 'Name is required'),
   clauseNo: optionalText(40),
   specification: optionalText(2000),
+  /** Second "Specification" column of the test plan, for example duration or cycles per minute. */
+  condition: optionalText(2000).default(null),
   kind: z.enum(PARAMETER_KINDS),
   scope: z.enum(PARAMETER_SCOPES),
   unit: optionalText(30),
@@ -63,9 +54,16 @@ const defaultRows = z.array(z.string().trim().min(1).max(60)).max(MAX_ROWS)
   .refine((rows) => new Set(rows.map((r) => r.toLowerCase())).size === rows.length, 'Row labels must be different')
   .refine((rows) => rows.join('\n').length <= 2000, 'The row labels are too long together');
 
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a valid date')
+  .refine((v) => !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().startsWith(v), 'Use a valid date');
+
 const templateFields = {
+  referenceStandard: optionalText(200).default(null),
+  planDate: isoDate.nullable().default(null),
+  noOfSamples: optionalText(200).default(null),
+  preparedDesignation: optionalText(120).default(null),
+  approvedDesignation: optionalText(120).default(null),
   name: text(2, 200, 'Name is required'),
-  methodId: id,
   layout: z.enum(LAYOUTS),
   procedureText: optionalText(4000),
   acceptanceCriteria: optionalText(2000),
@@ -99,6 +97,12 @@ export const evaluateSchema = z.object({
 export const masterListQuery = pageQuery.extend({ status: status.optional(), sortBy: z.enum(['code', 'name']).default('code') });
 export const templateListQuery = pageQuery.extend({
   status: z.enum(TEMPLATE_STATUSES).optional(),
-  testTypeId: z.coerce.number().int().positive().optional(),
   sortBy: z.enum(['code', 'name', 'updatedAt']).default('code'),
+});
+
+export const standardImportQuery = z.object({
+  mode: z.enum(['skip', 'update']).default('skip'),
+});
+export const standardCommitQuery = standardImportQuery.extend({
+  sha256: z.string().regex(/^[a-f0-9]{64}$/, 'Preview the file first'),
 });

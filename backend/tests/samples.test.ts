@@ -54,7 +54,7 @@ test('a request with a received sample cannot be cancelled', () => {
 
 test('sample permissions by role', () => {
   assert.ok(grants('LAB_ENGINEER').includes('samples.manage'));
-  for (const r of ['QA_ENGINEER', 'DEPT_REQUESTER', 'DEPT_HEAD', 'AUDITOR']) {
+  for (const r of ['DEPT_REQUESTER', 'DEPT_HEAD', 'AUDITOR']) {
     assert.ok(grants(r).includes('samples.view'), r);
     assert.equal(grants(r).includes('samples.manage'), false, r);
   }

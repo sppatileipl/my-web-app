@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import * as v from '../src/modules/testmaster/testmaster.validation';
 import { checkParameters, evaluate } from '../src/modules/testmaster/evaluation';
 import { ROLES, grantsToApply } from '../src/config/permissions';
-import { SEED_METHODS, SEED_STANDARDS, SEED_TEMPLATES, SEED_TYPES } from '../prisma/test-master-seed';
+import { SEED_STANDARDS, SEED_TEMPLATES } from '../prisma/test-master-seed';
 
 const template = (code: string) => SEED_TEMPLATES.find((t) => t.code === code)!;
 /** The API shape of a seed template, without the fields the server adds. */
 const input = (t: (typeof SEED_TEMPLATES)[number]) => ({
-  code: t.code, name: t.name, methodId: 1, layout: t.layout, procedureText: t.procedureText, acceptanceCriteria: '',
+  code: t.code, name: t.name, layout: t.layout, procedureText: t.procedureText, acceptanceCriteria: '',
   rowHeading: t.rowHeading, defaultRows: t.defaultRows, parameters: t.parameters,
 });
 
@@ -23,12 +23,9 @@ test('every seed template passes the same validation as the screen', () => {
 test('seed references exist and codes are unique', () => {
   const unique = (codes: string[]) => assert.equal(new Set(codes).size, codes.length);
   unique(SEED_TEMPLATES.map((t) => t.code));
-  unique(SEED_METHODS.map((m) => m[0]));
-  for (const [, , type, standard] of SEED_METHODS) {
-    assert.ok(SEED_TYPES.some((t) => t[0] === type));
-    if (standard) assert.ok(SEED_STANDARDS.some((s) => s[0] === standard));
+  for (const t of SEED_TEMPLATES) {
+    if (t.standard) assert.ok(SEED_STANDARDS.some((x) => x[0] === t.standard), t.code);
   }
-  for (const t of SEED_TEMPLATES) assert.ok(SEED_METHODS.some((m) => m[0] === t.method), t.code);
 });
 
 test('seed cable template judges corrected resistance', () => {
@@ -69,7 +66,7 @@ test('standards: only customer standards have a customer', () => {
 
 test('test master permissions by role', () => {
   const has = (role: string, code: string) => (ROLES.find((r) => r.code === role)!.permissions as string[]).includes(code);
-  for (const role of ['SUPER_ADMIN', 'LAB_MANAGER', 'LAB_ENGINEER', 'QA_ENGINEER', 'AUDITOR']) assert.ok(has(role, 'testmaster.view'), role);
+  for (const role of ['SUPER_ADMIN', 'LAB_MANAGER', 'LAB_ENGINEER', 'AUDITOR']) assert.ok(has(role, 'testmaster.view'), role);
   for (const r of ROLES) assert.equal(has(r.code, 'testmaster.manage'), ['SUPER_ADMIN', 'LAB_MANAGER'].includes(r.code), r.code);
   for (const role of ['DEPT_HEAD', 'DEPT_REQUESTER']) assert.equal(has(role, 'testmaster.view'), false);
   const added = new Set(['testmaster.view', 'testmaster.manage']);

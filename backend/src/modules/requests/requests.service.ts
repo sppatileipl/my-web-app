@@ -6,6 +6,7 @@ import { prisma, Db } from '../../lib/prisma';
 import { badRequest, conflict, forbidden, notFound } from '../../lib/errors';
 import { AuthUser, RequestMeta } from '../../lib/context';
 import { writeAudit } from '../audit/audit.service';
+import { requestEvent } from '../notifications/events';
 import * as policy from './requests.policy';
 import { detailInclude, listInclude, toDetailDto, toListDto } from './requests.dto';
 import { actionSchema, createRequestSchema, requestListQuery, updateRequestSchema } from './requests.validation';
@@ -100,19 +101,38 @@ export async function getRequest(actor: AuthUser, id: number) {
 export async function formOptions(actor: AuthUser) {
   const anyDept = actor.permissions.includes('requests.create_any_department');
   const live = { deletedAt: null, status: 'ACTIVE' };
-  const [departments, customers, products] = await Promise.all([
+  const [departments, customers] = await Promise.all([
     prisma.department.findMany({
       where: anyDept ? live : { ...live, id: BigInt(actor.departmentId ?? -1) }, orderBy: { name: 'asc' },
     }),
     prisma.customer.findMany({ where: live, orderBy: { name: 'asc' }, take: 2000 }),
-    prisma.product.findMany({ where: live, orderBy: { name: 'asc' }, take: 5000 }),
   ]);
   return {
     departments: departments.map((d) => ({ id: Number(d.id), name: d.name, requiresHeadApproval: d.requiresHeadApproval })),
     customers: customers.map((c) => ({ id: Number(c.id), code: c.code, name: c.name })),
-    products: products.map((p) => ({ id: Number(p.id), code: p.code, name: p.name })),
     defaultDepartmentId: actor.departmentId,
     today: policy.todayInIndia(),
+  };
+}
+
+export const PRODUCT_MATCHES = 20;
+
+/** Active products whose code, name or category contains the text. An exact code comes first. */
+export async function productOptions(q: string) {
+  const live = { deletedAt: null, status: 'ACTIVE' };
+  const select = { id: true, code: true, name: true, category: true } as const;
+  const like = { contains: q, mode: 'insensitive' as const };
+  const [exact, rows] = await Promise.all([
+    q ? prisma.product.findFirst({ where: { ...live, code: { equals: q, mode: 'insensitive' } }, select }) : null,
+    prisma.product.findMany({
+      where: q ? { ...live, OR: [{ code: like }, { name: like }, { category: like }] } : live,
+      select, orderBy: { code: 'asc' }, take: PRODUCT_MATCHES + 1,
+    }),
+  ]);
+  const list = exact ? [exact, ...rows.filter((r) => r.id !== exact.id)] : rows;
+  return {
+    items: list.slice(0, PRODUCT_MATCHES).map((p) => ({ ...p, id: Number(p.id) })),
+    more: list.length > PRODUCT_MATCHES,
   };
 }
 
@@ -243,6 +263,7 @@ export async function performAction(actor: AuthUser, id: number, input: z.output
         data: { requestId: row.id, stage: 'DEPT_HEAD', decision: decision[input.action], decidedBy: BigInt(actor.id), remarks },
       });
     }
+    await requestEvent(db, actor.id, row, input.action, to);
     await writeAudit(db, meta, {
       userId: actor.id, action: input.action.toUpperCase(), entityType: 'test_request', entityId: id,
       oldValue: { status: row.status }, newValue: { status: to, remarks },

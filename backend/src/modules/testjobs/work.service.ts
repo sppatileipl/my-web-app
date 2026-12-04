@@ -6,6 +6,7 @@ import { AuthUser, RequestMeta } from '../../lib/context';
 import { day } from '../equipment/equipment.dto';
 import { todayInIndia } from '../requests/requests.policy';
 import { evaluate, Verdict } from '../testmaster/evaluation';
+import { resultEvent } from '../notifications/events';
 import * as policy from './jobs.policy';
 import * as v from './jobs.validation';
 import { equipmentSnapshots } from './jobs.service';
@@ -81,7 +82,7 @@ export async function saveResults(actor: AuthUser, id: number, input: z.output<t
           throw badRequest(`"${key}" is not a ${rowLabel === null ? 'whole-test' : 'per-row'} value of this test`);
         }
         if (parameter.kind === 'CALCULATED') continue;
-        const valueText = parameter.kind === 'PASS_FAIL' ? null : entry.value?.trim() || null;
+        const valueText = entry.value?.trim() || null;
         const enteredVerdict = parameter.kind === 'PASS_FAIL' || parameter.kind === 'OBSERVATION' ? entry.verdict ?? null : null;
         if (valueText === null && enteredVerdict === null) continue;
         wanted.set(`${parameter.id}|${rowLabel ?? ''}`, { parameterId: parameter.id, rowLabel, key, valueText, enteredVerdict });
@@ -154,6 +155,7 @@ export async function submit(actor: AuthUser, id: number, version: number, meta:
     if (blockers.length) throw badRequest(`Cannot submit: ${blockers.join('; ')}`);
     await touch(db, job.id, { status: 'SUBMITTED', verdict, submittedAt: new Date(), submittedBy: BigInt(actor.id) });
     await addEvent(db, job.id, actor, 'SUBMITTED', `Verdict: ${verdict}`);
+    await resultEvent(db, actor.id, job, verdict);
     await auditJob(db, meta, actor, 'STATUS_CHANGE', job.id, { status: job.status },
       { status: 'SUBMITTED', verdict, input: storedInput(job) });
   });

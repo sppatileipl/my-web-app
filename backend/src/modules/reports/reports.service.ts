@@ -7,11 +7,12 @@ import { toDbDate } from '../equipment/equipment.repository';
 import { lockRequest } from '../requests/requests.service';
 import { todayInIndia } from '../requests/requests.policy';
 import { engineers, requireEngineer } from '../testjobs/jobs.service';
+import { reportForDepartment, reportPending, reportReturned } from '../notifications/events';
 import * as policy from './reports.policy';
 import * as v from './reports.validation';
 import { isPdfOutdated } from './digital/report-data';
 import { linkedJobs, toReportDetailDto, toReportRowDto } from './reports.dto';
-import { addEvent, auditReport, FullReport, listInclude, loadReport, lockReport, requireAction, touch } from './reports.repository';
+import { addEvent, auditReport, FullReport, issuedVersionNo, listInclude, loadReport, lockReport, preparersOf, requireAction, touch } from './reports.repository';
 
 const like = (value: string) => ({ contains: value, mode: 'insensitive' as const });
 
@@ -125,7 +126,7 @@ const columns = (input: Fields) => ({
   ulrNumber: input.ulrNumber, reportDate: toDbDate(input.reportDate)!, conclusion: input.conclusion,
   remarks: input.remarks, customerDetails: input.customerDetails, productCode: input.productCode,
   productGroup: input.productGroup, specification: input.specification, environment: input.environment,
-  statement: input.statement, includePhotos: input.includePhotos,
+  statement: input.statement, includePhotos: input.includePhotos, printFormat: input.printFormat,
 });
 
 async function requireFreeReference(db: Db, reference: string | null, exceptId?: bigint) {
@@ -224,7 +225,9 @@ export async function submitReport(actor: AuthUser, id: number, version: number,
     requireAction(report, actor, 'submit');
     const blockers = policy.submitBlockers({
       currentVersion: report.currentVersion, conclusion: report.conclusion, remarks: report.remarks,
-      jobs: linkedJobs(report), source: report.source, pdfOutdated: await isPdfOutdated(db, report),
+      jobs: linkedJobs(report), source: report.source, printFormat: report.printFormat, ulrNumber: report.ulrNumber,
+      pdfOutdated: await isPdfOutdated(db, report),
+      issuedVersionNo: issuedVersionNo(report),
     });
     if (blockers.length) throw badRequest(blockers.join('. '));
     const now = new Date();
@@ -233,20 +236,61 @@ export async function submitReport(actor: AuthUser, id: number, version: number,
       firstSubmittedAt: report.firstSubmittedAt ?? now, returnReason: null,
     });
     await addEvent(db, report.id, actor, 'SUBMITTED', `Revision ${report.currentVersion}; conclusion ${report.conclusion}`);
-    await auditReport(db, meta, actor, 'STATUS_CHANGE', report.id, { status: 'DRAFT' },
+    await reportPending(db, actor.id, report, 'REPORT_APPROVAL_PENDING', [...preparersOf(report), actor.id]);
+    await auditReport(db, meta, actor, 'STATUS_CHANGE', report.id, { status: report.status },
       { status: 'UNDER_REVIEW', revision: report.currentVersion, conclusion: report.conclusion,
         unlinkedFailedJobs: await unlinkedFailedJobs(db, report) });
   });
 }
 
+/** Cleared whenever a report goes back for changes: it must be reviewed and approved again by the Lab Manager. */
+const unsigned = { reviewedAt: null, reviewedBy: null, approvedAt: null, approvedBy: null };
+
 export async function returnReport(actor: AuthUser, id: number, reason: string, version: number, meta: RequestMeta) {
   await prisma.$transaction(async (db) => {
     const report = await lockReport(db, id, version);
     requireAction(report, actor, 'returnToDraft');
-    await touch(db, report.id, { status: 'DRAFT', submittedAt: null, submittedBy: null, returnReason: reason });
+    // A report that was issued before stays marked as under revision.
+    const status = report.issueCount > 0 ? 'REVISED' : 'DRAFT';
+    await touch(db, report.id, { ...unsigned, status, submittedAt: null, submittedBy: null, returnReason: reason });
     await addEvent(db, report.id, actor, 'RETURNED', reason);
+    await reportReturned(db, actor.id, report, preparersOf(report));
     await auditReport(db, meta, actor, 'STATUS_CHANGE', report.id,
-      { status: 'UNDER_REVIEW', submittedBy: report.submitter?.fullName }, { status: 'DRAFT', reason });
+      { status: report.status, submittedBy: report.submitter?.fullName, reviewedBy: report.reviewer?.fullName,
+        approvedBy: report.approver?.fullName }, { status, reason });
+  });
+}
+
+export async function approveReport(
+  actor: AuthUser, id: number, input: { comment: string; version: number }, meta: RequestMeta,
+) {
+  await prisma.$transaction(async (db) => {
+    const report = await lockReport(db, id, input.version);
+    requireAction(report, actor, 'approve');
+    const now = new Date();
+    // Approving includes the review, so the approver is also recorded as the reviewer. A report
+    // reviewed before this rule keeps its first reviewer. The database takes the two steps separately.
+    if (report.reviewedBy === null) await touch(db, report.id, { reviewedAt: now, reviewedBy: BigInt(actor.id) });
+    await touch(db, report.id, { status: 'APPROVED', approvedAt: now, approvedBy: BigInt(actor.id) });
+    await addEvent(db, report.id, actor, 'APPROVED', input.comment || null);
+    await reportPending(db, actor.id, report, 'REPORT_ISSUE_PENDING', []);
+    await auditReport(db, meta, actor, 'APPROVAL', report.id, { status: 'UNDER_REVIEW' },
+      { status: 'APPROVED', revision: report.currentVersion, comment: input.comment });
+  });
+}
+
+/** Starts a revision of an issued report. The issued copy stays as it is. */
+export async function reviseReport(actor: AuthUser, id: number, reason: string, version: number, meta: RequestMeta) {
+  await prisma.$transaction(async (db) => {
+    const report = await lockReport(db, id, version);
+    requireAction(report, actor, 'revise');
+    await touch(db, report.id, {
+      ...unsigned, status: 'REVISED', revisionReason: reason, submittedAt: null, submittedBy: null, returnReason: null,
+    });
+    await addEvent(db, report.id, actor, 'REVISION_STARTED', reason);
+    await reportForDepartment(db, actor.id, report, 'REPORT_REVISING');
+    await auditReport(db, meta, actor, 'STATUS_CHANGE', report.id,
+      { status: 'ISSUED', issueNo: report.issueCount }, { status: 'REVISED', reason });
   });
 }
 
@@ -256,6 +300,7 @@ export async function cancelReport(actor: AuthUser, id: number, reason: string, 
     requireAction(report, actor, 'cancel');
     await touch(db, report.id, { status: 'CANCELLED', cancelReason: reason });
     await addEvent(db, report.id, actor, 'CANCELLED', reason);
+    if (report.issueCount > 0) await reportForDepartment(db, actor.id, report, 'REPORT_WITHDRAWN');
     await auditReport(db, meta, actor, 'STATUS_CHANGE', report.id, { status: report.status }, { status: 'CANCELLED', reason });
   });
 }

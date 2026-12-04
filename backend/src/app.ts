@@ -19,7 +19,13 @@ import { sampleRoutes } from './modules/samples/samples.routes';
 import { calibrationRoutes, equipmentRoutes, maintenanceRoutes } from './modules/equipment/equipment.routes';
 import { testJobRoutes } from './modules/testjobs/jobs.routes';
 import { reportRoutes } from './modules/reports/reports.routes';
-import { testMethodRoutes, testStandardRoutes, testTemplateRoutes, testTypeRoutes } from './modules/testmaster/testmaster.routes';
+import { analyticsRoutes, dashboardRoutes } from './modules/analytics/analytics.routes';
+import { myWorkRoutes, searchRoutes } from './modules/workspace/workspace.routes';
+import { settingsRoutes } from './modules/settings/settings.routes';
+import { serveFrontend } from './lib/static-site';
+import { notificationRoutes } from './modules/notifications/notifications.routes';
+import { issuedReportRoutes } from './modules/reports/issued.routes';
+import { testStandardRoutes, testTemplateRoutes } from './modules/testmaster/testmaster.routes';
 import { openapi } from './docs/openapi';
 
 export const app = express();
@@ -28,7 +34,10 @@ app.disable('x-powered-by');
 
 if (env.NODE_ENV !== 'production') app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openapi));
 
-app.use(helmet());
+// Over plain HTTP the browser must not be told to switch the page's files to HTTPS.
+app.use(helmet({
+  contentSecurityPolicy: { directives: { upgradeInsecureRequests: env.COOKIE_SECURE ? [] : null } },
+}));
 app.use(express.json({ limit: '100kb' }));
 app.use(cookieParser());
 
@@ -42,6 +51,12 @@ api.use((_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(
 api.use('/auth', authRoutes);
 // Everything below needs a valid session and a non-temporary password.
 api.use(authenticate, requirePasswordChanged);
+api.use('/notifications', notificationRoutes);
+api.use('/dashboard', dashboardRoutes);
+api.use('/search', searchRoutes);
+api.use('/my-work', myWorkRoutes);
+api.use('/settings', settingsRoutes);
+api.use('/analytics', analyticsRoutes);
 api.use('/users', userRoutes);
 api.use('/departments', departmentRoutes);
 api.use('/roles', roleRoutes);
@@ -53,13 +68,14 @@ api.use('/samples', sampleRoutes);
 api.use('/equipment', equipmentRoutes);
 api.use('/calibrations', calibrationRoutes);
 api.use('/maintenance', maintenanceRoutes);
-api.use('/test-types', testTypeRoutes);
 api.use('/test-jobs', testJobRoutes);
 api.use('/reports', reportRoutes);
+api.use('/issued-reports', issuedReportRoutes);
 api.use('/test-standards', testStandardRoutes);
-api.use('/test-methods', testMethodRoutes);
 api.use('/test-templates', testTemplateRoutes);
 app.use('/api/v1', api);
+
+if (env.SERVE_FRONTEND_DIR) serveFrontend(app, env.SERVE_FRONTEND_DIR);
 
 app.use((_req, _res, next) => next(notFound('Endpoint')));
 app.use(errorHandler);

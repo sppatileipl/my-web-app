@@ -2,17 +2,37 @@
 @tailwind components;
 @tailwind utilities;
 
-@layer base { body { @apply bg-slate-100 text-slate-900 antialiased; } }
+@layer base {
+  /* Fonts already on the computer: nothing is downloaded. */
+  html { font-family: "Segoe UI", Inter, system-ui, -apple-system, Roboto, "Nirmala UI", "Noto Sans Devanagari", sans-serif; }
+  body { @apply bg-slate-100 text-slate-900 antialiased; }
+  h1 { @apply tracking-tight text-slate-900; }
+}
 @layer components {
-  .btn { @apply inline-flex items-center justify-center rounded-md px-4 py-2 text-sm font-medium transition disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-600; }
-  .btn-primary { @apply btn bg-sky-700 text-white hover:bg-sky-800; }
-  .btn-secondary { @apply btn border border-slate-300 bg-white text-slate-700 hover:bg-slate-50; }
-  .btn-danger { @apply btn bg-red-700 text-white hover:bg-red-800; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600; }
+  .btn-primary { @apply btn bg-sky-700 text-white shadow-sm hover:bg-sky-800; }
+  .btn-secondary { @apply btn border border-slate-300 bg-white text-slate-700 shadow-sm hover:bg-slate-50; }
+  .btn-danger { @apply btn bg-red-700 text-white shadow-sm hover:bg-red-800; }
   .link-btn { @apply text-sm font-medium text-sky-700 hover:underline; }
-  .input { @apply w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-sky-600 focus:outline-none focus:ring-1 focus:ring-sky-600; }
-  .card { @apply rounded-lg border border-slate-200 bg-white shadow-sm; }
-  .th { @apply px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500; }
-  .td { @apply px-4 py-3 text-sm; }
+  .input { @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-200; }
+  .card { @apply rounded-xl border border-slate-200 bg-white shadow-sm; }
+  .th { @apply px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-slate-600; }
+  .td { @apply px-4 py-2.5 text-sm; }
+}
+
+/* A star beside the label of every required field. */
+label:has(> input:required, > select:required, > textarea:required) > span:first-child::after,
+.required-label::after {
+  content: " *";
+  color: #b91c1c;
+}
+
+/* Printing a test plan: only the copy placed directly in <body> is printed. */
+.plan-print { display: none; }
+@media print {
+  body.printing-plan > * { display: none !important; }
+  body.printing-plan > .plan-print { display: block !important; background: #fff; }
+  .plan-print tr { break-inside: avoid; }
 }
 
 /* Printing a sample label: only the label is visible. */

@@ -34,6 +34,12 @@ export const detailInclude = {
     include: { equipment: { select: { equipmentCode: true, name: true } } },
   },
   revisions: { orderBy: { versionNo: 'desc' }, include: { uploader: person, files: { orderBy: { id: 'asc' } } } },
+  reviewer: person,
+  approver: person,
+  issues: {
+    orderBy: { issueNo: 'desc' },
+    include: { reviewer: person, approver: person, issuer: person, version: { select: { versionNo: true } } },
+  },
   events: { orderBy: { id: 'desc' }, include: { performer: person } },
 } satisfies Prisma.ReportInclude;
 
@@ -56,13 +62,33 @@ export async function lockReport(db: Db, id: number, version?: number) {
   return report;
 }
 
-export const actionsFor = (r: FullReport, actor: AuthUser) => policy.reportActions({
+export const factsOf = (r: FullReport): policy.ReportFacts => ({
   status: r.status, engineerId: Number(r.engineerId), createdBy: Number(r.createdBy),
   currentVersion: r.currentVersion, everSubmitted: r.firstSubmittedAt !== null, source: r.source,
-}, actor);
+  preparerIds: [
+    ...(r.submittedBy === null ? [] : [Number(r.submittedBy)]),
+    ...r.jobs.map((l) => Number(l.job.engineerId)),
+    ...r.revisions.map((v) => Number(v.uploadedBy)),
+  ],
+});
+
+/** People who may not approve this report. */
+export const preparersOf = (r: FullReport) => {
+  const f = factsOf(r);
+  return [...new Set([f.createdBy, f.engineerId, ...(f.preparerIds ?? [])])];
+};
+
+export const actionsFor = (r: FullReport, actor: AuthUser) => policy.reportActions(factsOf(r), actor);
+
+/** Revision number of the latest issue, while a revision of it is being prepared. */
+export const issuedVersionNo = (r: FullReport) => r.issues[0]?.version.versionNo ?? null;
 
 export function requireAction(r: FullReport, actor: AuthUser, action: keyof ReturnType<typeof policy.reportActions>) {
   if (actionsFor(r, actor)[action]) return;
+  if (action === 'approve' && r.status === 'UNDER_REVIEW') {
+    const duty = policy.dutyConflict(factsOf(r), actor.id);
+    if (duty) throw forbidden('You helped to prepare this report. Another person must approve it.');
+  }
   const own = Number(r.engineerId) === actor.id || Number(r.createdBy) === actor.id;
   if (action === 'upload' && r.source === 'DIGITAL') {
     throw conflict('Files cannot be uploaded to a digital report. Generate a PDF instead.');

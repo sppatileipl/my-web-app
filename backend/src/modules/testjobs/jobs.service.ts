@@ -8,6 +8,7 @@ import { assertEquipmentUsable } from '../equipment/equipment.service';
 import { toDbDate } from '../equipment/equipment.repository';
 import { lockRequest } from '../requests/requests.service';
 import { todayInIndia } from '../requests/requests.policy';
+import { jobEngineerEvent } from '../notifications/events';
 import * as policy from './jobs.policy';
 import * as v from './jobs.validation';
 import { toJobDetailDto, toJobRowDto } from './jobs.dto';
@@ -166,7 +167,7 @@ export async function createJob(actor: AuthUser, input: z.output<typeof v.create
     }
     const locked = await db.$queryRaw<{ status: string }[]>`
       SELECT status FROM test_templates WHERE id = ${BigInt(input.templateId)} AND deleted_at IS NULL FOR SHARE`;
-    if (locked[0]?.status !== 'ACTIVE') throw badRequest('Choose an active test template');
+    if (locked[0]?.status !== 'ACTIVE') throw badRequest('Choose an active test plan');
     const template = await db.testTemplate.findFirstOrThrow({
       where: { id: BigInt(input.templateId) }, include: { parameters: { orderBy: { sortOrder: 'asc' } } },
     });
@@ -197,6 +198,7 @@ export async function createJob(actor: AuthUser, input: z.output<typeof v.create
     const out = await auditView(db, job.id);
     await addEvent(db, job.id, actor, 'CREATED',
       planSummary(out.engineerName, input.plannedStart, input.plannedEnd, machines.map((m) => m.equipmentCode)));
+    await jobEngineerEvent(db, actor.id, 'TEST_ASSIGNED', job, input.engineerId);
     await auditJob(db, meta, actor, 'CREATE', job.id, undefined, out);
     return { id: out.id, jobNumber: out.jobNumber };
   }, { timeout: 20_000 });
@@ -226,6 +228,10 @@ export async function updateJob(actor: AuthUser, id: number, input: z.output<typ
     const after = await auditView(db, job.id);
     await addEvent(db, job.id, actor, 'RESCHEDULED', planSummary(after.engineerName, after.plannedStart, after.plannedEnd,
       after.equipment.map((e) => e.equipmentCode)));
+    if (Number(job.engineerId) !== input.engineerId) {
+      await jobEngineerEvent(db, actor.id, 'TEST_ASSIGNED', job, input.engineerId);
+      await jobEngineerEvent(db, actor.id, 'TEST_UNASSIGNED', job, Number(job.engineerId));
+    }
     await auditJob(db, meta, actor, 'UPDATE', job.id, before, after);
   }, { timeout: 20_000 });
 }
@@ -236,25 +242,27 @@ export async function cancelJob(actor: AuthUser, id: number, reason: string, ver
     requireAction(job, actor, 'cancel');
     await touch(db, job.id, { status: 'CANCELLED', cancelReason: reason });
     await addEvent(db, job.id, actor, 'CANCELLED', reason);
+    await jobEngineerEvent(db, actor.id, 'TEST_CANCELLED', job, Number(job.engineerId));
     await auditJob(db, meta, actor, 'STATUS_CHANGE', job.id, { status: job.status }, { status: 'CANCELLED', reason });
   });
 }
 
-/** Until QA review arrives in Phase 8, a submitted job can be returned for correction. */
+/** A submitted job can be returned for correction unless a report that is being signed or was issued uses it. */
 export async function reopenJob(actor: AuthUser, id: number, reason: string, version: number, meta: RequestMeta) {
   await prisma.$transaction(async (db) => {
     const job = await lockJob(db, id, version);
     requireAction(job, actor, 'reopen');
     // A report under review or beyond relies on these results.
     const report = await db.reportJob.findFirst({
-      where: { jobId: job.id, deletedAt: null, report: { is: { deletedAt: null, status: { notIn: ['DRAFT', 'CANCELLED'] } } } },
+      where: { jobId: job.id, deletedAt: null, report: { is: { deletedAt: null, status: { notIn: ['DRAFT', 'REVISED', 'CANCELLED'] } } } },
       select: { report: { select: { reportNumber: true } } },
     });
     if (report) {
-      throw conflict(`Report ${report.report.reportNumber} uses these results. Return it to draft or cancel it first.`);
+      throw conflict(`Report ${report.report.reportNumber} uses these results. Return it for correction, start a revision of it, or cancel it first.`);
     }
     await touch(db, job.id, { status: 'IN_PROGRESS', submittedAt: null, submittedBy: null });
     await addEvent(db, job.id, actor, 'REOPENED', reason);
+    await jobEngineerEvent(db, actor.id, 'TEST_REOPENED', job, Number(job.engineerId));
     await auditJob(db, meta, actor, 'STATUS_CHANGE', job.id,
       { status: 'SUBMITTED', verdict: job.verdict, submittedBy: job.submitter?.fullName }, { status: 'IN_PROGRESS', reason });
   });

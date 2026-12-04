@@ -14,9 +14,9 @@ export function DataTable<T>(p: Props<T>) {
   const pages = Math.max(1, Math.ceil(p.total / p.pageSize));
   return (
     <div className="card overflow-hidden">
-      <div className="overflow-x-auto">
+      <div className="max-h-[70vh] overflow-auto">
         <table className="min-w-full divide-y divide-slate-200">
-          <thead className="bg-slate-50">
+          <thead className="sticky top-0 z-10 bg-slate-50 shadow-[0_1px_0_#e2e8f0]">
             <tr>
               {p.columns.map((c) => (
                 <th key={c.key} className="th" aria-sort={c.sortKey === p.sortBy ? (p.sortDir === 'asc' ? 'ascending' : 'descending') : undefined}>
@@ -31,7 +31,7 @@ export function DataTable<T>(p: Props<T>) {
           </thead>
           <tbody className="divide-y divide-slate-100">
             {p.rows.map((r) => (
-              <tr key={p.rowKey(r)} className="hover:bg-slate-50">
+              <tr key={p.rowKey(r)} className="even:bg-slate-50/50 hover:bg-sky-50">
                 {p.columns.map((c) => <td key={c.key} className="td">{c.render(r)}</td>)}
               </tr>
             ))}

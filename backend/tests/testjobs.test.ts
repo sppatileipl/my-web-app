@@ -110,7 +110,6 @@ test('test job permissions by role, also on upgrade', () => {
   assert.deepEqual(codes('SUPER_ADMIN'), ['jobs.assign', 'jobs.view', 'results.enter']);
   assert.deepEqual(codes('LAB_MANAGER'), ['jobs.assign', 'jobs.view', 'results.enter']);
   assert.deepEqual(codes('LAB_ENGINEER'), ['jobs.view', 'results.enter']);
-  assert.deepEqual(codes('QA_ENGINEER'), ['jobs.view']);
   assert.deepEqual(codes('AUDITOR'), ['jobs.view']);
   assert.deepEqual(codes('DEPT_REQUESTER'), []);
   assert.deepEqual(codes('DEPT_HEAD'), []);

@@ -6,6 +6,7 @@ import { todayInIndia } from '../../requests/requests.policy';
 import { evaluateJob, loadJob, parameterDto } from '../../testjobs/jobs.repository';
 import { totalSeconds } from '../../testjobs/jobs.policy';
 import { FullReport } from '../reports.repository';
+import { isEditable } from '../reports.policy';
 import { defaultStatement, fingerprint } from './report-rules';
 import { ReportData, ReportJobData, ReportMachineData } from './report-types';
 
@@ -24,7 +25,7 @@ export async function buildReportData(db: Db, report: FullReport): Promise<Repor
   for (const link of report.jobs) {
     const job = await loadJob(db, Number(link.jobId));
     const template = await db.testTemplate.findFirstOrThrow({
-      where: { id: job.templateId }, include: { method: { include: { standard: true, testType: true } } },
+      where: { id: job.templateId }, include: { testType: true },
     });
     const { evaluation } = evaluateJob(job);
     const starts = job.timeEntries.map((e) => e.startedAt.getTime());
@@ -32,16 +33,17 @@ export async function buildReportData(db: Db, report: FullReport): Promise<Repor
     jobs.push({
       jobNumber: job.jobNumber, testName: job.template.name, templateCode: job.template.code,
       templateRevision: job.template.revision, layout: job.template.layout, rowHeading: job.template.rowHeading,
-      method: `${template.method.code} - ${template.method.name}`,
-      standard: template.method.standard ? `${template.method.standard.code} - ${template.method.standard.title}` : null,
-      discipline: template.method.testType.discipline, engineerName: job.engineer.fullName,
+      method: `${template.code} - ${template.name}`,
+      standard: template.referenceStandard,
+      discipline: template.testType?.discipline ?? '', engineerName: job.engineer.fullName,
       startedOn: starts.length ? indiaDate(new Date(Math.min(...starts))) : null,
       endedOn: stops.length ? indiaDate(new Date(Math.max(...stops))) : null,
       testMinutes: Math.floor(totalSeconds(job.timeEntries, new Date()) / 60),
       acceptanceCriteria: job.template.acceptanceCriteria, verdict: job.verdict, remarks: job.remarks,
       calibrationLapsed: job.calibrationLapsed,
       parameters: job.parameters.map(parameterDto).map((p) => ({
-        key: p.key, name: p.name, clauseNo: p.clauseNo, specification: p.specification, kind: p.kind,
+        key: p.key, name: p.name, clauseNo: p.clauseNo, kind: p.kind,
+        specification: [p.specification, p.condition].filter(Boolean).join('\n') || null,
         scope: p.scope, unit: p.unit, min: p.min, max: p.max,
       })),
       common: evaluation.common, rows: evaluation.rows, stats: evaluation.stats,
@@ -78,6 +80,7 @@ export async function buildReportData(db: Db, report: FullReport): Promise<Repor
   }
 
   return {
+    ...(report.printFormat === 'NABL' ? { printFormat: 'NABL' as const } : {}),
     reportNumber: report.reportNumber, labReference: report.labReference, ulrNumber: report.ulrNumber,
     title: report.title, reportDate: day(report.reportDate)!, conclusion: report.conclusion,
     statement: report.statement ?? defaultStatement(report.conclusion), remarks: report.remarks,
@@ -95,7 +98,7 @@ export async function buildReportData(db: Db, report: FullReport): Promise<Repor
 
 /** True when the latest PDF of a digital draft no longer shows the present data. */
 export async function isPdfOutdated(db: Db, report: FullReport) {
-  if (report.source !== 'DIGITAL' || report.status !== 'DRAFT' || !report.currentVersion) return false;
+  if (report.source !== 'DIGITAL' || !isEditable(report.status) || !report.currentVersion) return false;
   const latest = report.revisions.find((r) => r.versionNo === report.currentVersion);
   return latest?.dataHash !== fingerprint(await buildReportData(db, report));
 }

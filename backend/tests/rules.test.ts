@@ -40,7 +40,7 @@ test('audit redaction removes secrets and handles bigint', () => {
 });
 
 test('role seed data is consistent', () => {
-  assert.equal(ROLES.length, 7);
+  assert.equal(ROLES.length, 6);
   const known = new Set<string>(PERMISSIONS.map((p) => p.code));
   for (const r of ROLES) for (const p of r.permissions) assert.ok(known.has(p), p);
   assert.equal(grants('AUDITOR').some((p) => p.endsWith('.manage')), false);

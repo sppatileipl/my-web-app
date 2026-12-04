@@ -86,7 +86,7 @@ function DeptForm({ dept, onClose, onSaved }: { dept: Dept | null; onClose: () =
   const { t } = useAuth();
   const [form, setForm] = useState({
     code: dept?.code ?? '', name: dept?.name ?? '',
-    requiresHeadApproval: dept?.requiresHeadApproval ?? true, status: dept?.status ?? 'ACTIVE',
+    requiresHeadApproval: dept?.requiresHeadApproval ?? false, status: dept?.status ?? 'ACTIVE',
   });
   const save = useMutation({
     mutationFn: () => api(dept ? `/departments/${dept.id}` : '/departments', dept ? 'PATCH' : 'POST', form),

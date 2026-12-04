@@ -5,11 +5,11 @@ import { api, errorText } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { ACCEPTED_FILES, filesForm, PRIORITY_LABEL, RequestDetail } from '../lib/requests';
 import { ErrorBox, Field } from '../components/ui';
+import { ProductOption, ProductPicker } from '../components/ProductPicker';
 
 interface Options {
   departments: { id: number; name: string }[];
   customers: { id: number; code: string; name: string }[];
-  products: { id: number; code: string; name: string }[];
   defaultDepartmentId: number | null;
   today: string;
 }
@@ -43,7 +43,6 @@ function RequestForm({ options, existing }: { options: Options; existing: Reques
     departmentId: String(existing?.department.id ?? options.defaultDepartmentId ?? options.departments[0]?.id ?? ''),
     projectName: existing?.projectName ?? '',
     customerId: String(existing?.customer?.id ?? ''),
-    productId: String(existing?.product.id ?? ''),
     sampleDescription: existing?.sampleDescription ?? '',
     sampleQuantity: String(existing?.sampleQuantity ?? 1),
     testsRequired: existing?.testsRequired ?? '',
@@ -51,6 +50,7 @@ function RequestForm({ options, existing }: { options: Options; existing: Reques
     requiredDate: existing?.requiredDate ?? '',
     remarks: existing?.remarks ?? '',
   });
+  const [product, setProduct] = useState<ProductOption | null>(existing?.product ?? null);
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value });
 
   const save = useMutation({
@@ -59,7 +59,7 @@ function RequestForm({ options, existing }: { options: Options; existing: Reques
         ...form,
         departmentId: Number(form.departmentId),
         customerId: form.customerId ? Number(form.customerId) : null,
-        productId: Number(form.productId),
+        productId: product!.id,
         sampleQuantity: Number(form.sampleQuantity),
         remarks: form.remarks.trim() || null,
       };
@@ -80,7 +80,7 @@ function RequestForm({ options, existing }: { options: Options; existing: Reques
       navigate(`/requests/${id}`, { state: { uploadError } });
     },
   });
-  const submit = (e: FormEvent) => { e.preventDefault(); save.mutate(); };
+  const submit = (e: FormEvent) => { e.preventDefault(); if (product) save.mutate(); };
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
@@ -100,12 +100,7 @@ function RequestForm({ options, existing }: { options: Options; existing: Reques
             {options.customers.map((c) => <option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}
           </select>
         </Field>
-        <Field label={t('product')}>
-          <select className="input" required value={form.productId} onChange={set('productId')}>
-            <option value="">{t('select')}</option>
-            {options.products.map((p) => <option key={p.id} value={p.id}>{p.code} · {p.name}</option>)}
-          </select>
-        </Field>
+        <ProductPicker value={product} onChange={setProduct} />
         <Field label={t('sampleDescription')}><input className="input" required minLength={3} maxLength={500} value={form.sampleDescription} onChange={set('sampleDescription')} /></Field>
         <Field label={t('sampleQuantity')}><input className="input" type="number" required min={1} max={100000} step={1} value={form.sampleQuantity} onChange={set('sampleQuantity')} /></Field>
         <div className="sm:col-span-2">

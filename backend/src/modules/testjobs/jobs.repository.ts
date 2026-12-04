@@ -64,7 +64,7 @@ const decimal = (d: Prisma.Decimal | null) => (d === null ? null : Number(d));
 
 export const parameterDto = (p: TestParameter) => ({
   key: p.paramKey, name: p.name, clauseNo: p.clauseNo, specification: p.specification,
-  kind: p.kind as ParameterKind, scope: p.scope as ParameterScope, unit: p.unit, decimals: p.decimals,
+  condition: p.conditionText, kind: p.kind as ParameterKind, scope: p.scope as ParameterScope, unit: p.unit, decimals: p.decimals,
   min: decimal(p.minValue), max: decimal(p.maxValue), nominal: decimal(p.nominalValue),
   formula: p.formula, required: p.required,
 });

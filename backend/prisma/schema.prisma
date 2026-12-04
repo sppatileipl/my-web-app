@@ -14,7 +14,7 @@ model Department {
   id                   BigInt    @id @default(autoincrement())
   code                 String    @db.VarChar(20)
   name                 String    @db.VarChar(120)
-  requiresHeadApproval Boolean   @default(true) @map("requires_head_approval")
+  requiresHeadApproval Boolean   @default(false) @map("requires_head_approval")
   status               String    @default("ACTIVE") @db.VarChar(10)
   createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt            DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
@@ -103,7 +103,14 @@ model User {
   timersStopped TestJobTimeEntry[] @relation("TimerStopper")
   resultFiles ResultAttachment[] @relation("ResultFileUploader")
   jobEvents TestJobEvent[] @relation("JobEventPerformer")
+  notifications Notification[]
+  settingsChanged SystemSetting[]
   reportsAsEngineer Report[] @relation("ReportEngineer")
+  reportsReviewed Report[] @relation("ReportReviewer")
+  reportsApproved Report[] @relation("ReportApprover")
+  issuesReviewed ReportIssue[] @relation("IssueReviewer")
+  issuesApproved ReportIssue[] @relation("IssueApprover")
+  issuesIssued ReportIssue[] @relation("IssueIssuer")
   reportsSubmitted Report[] @relation("ReportSubmitter")
   reportsCreated Report[] @relation("ReportCreator")
   reportVersions ReportVersion[] @relation("ReportVersionUploader")
@@ -470,6 +477,7 @@ model TestType {
   updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
   methods     TestMethod[]
+  templates TestTemplate[]
   @@map("test_types")
 }
 
@@ -511,16 +519,23 @@ model TestMethod {
 
 model TestTemplate {
   id                 BigInt                  @id @default(autoincrement())
+  testTypeId         BigInt?                  @map("test_type_id")
+  testType           TestType?                @relation(fields: [testTypeId], references: [id])
   code               String                  @db.VarChar(30)
   revision           Int
   name               String                  @db.VarChar(200)
-  methodId           BigInt                  @map("method_id")
+  methodId           BigInt?                  @map("method_id")
   layout             String                  @db.VarChar(10)
   status             String                  @default("DRAFT") @db.VarChar(10)
   procedureText      String?                 @map("procedure_text") @db.VarChar(4000)
   acceptanceCriteria String?                 @map("acceptance_criteria") @db.VarChar(2000)
   rowHeading         String                  @map("row_heading") @db.VarChar(60)
   defaultRows        String?                 @map("default_rows") @db.VarChar(2000)
+  referenceStandard   String?   @map("reference_standard") @db.VarChar(200)
+  planDate            DateTime? @map("plan_date") @db.Date
+  noOfSamples         String?   @map("no_of_samples") @db.VarChar(200)
+  preparedDesignation String?   @map("prepared_designation") @db.VarChar(120)
+  approvedDesignation String?   @map("approved_designation") @db.VarChar(120)
   version            Int                     @default(1)
   createdBy          BigInt                  @map("created_by")
   activatedBy        BigInt?                 @map("activated_by")
@@ -528,7 +543,7 @@ model TestTemplate {
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
-  method             TestMethod              @relation(fields: [methodId], references: [id])
+  method             TestMethod?              @relation(fields: [methodId], references: [id])
   creator            User                    @relation("TemplateCreator", fields: [createdBy], references: [id])
   activator          User?                   @relation("TemplateActivator", fields: [activatedBy], references: [id])
   parameters         TestTemplateParameter[]
@@ -544,6 +559,7 @@ model TestTemplateParameter {
   name          String       @db.VarChar(200)
   clauseNo      String?      @map("clause_no") @db.VarChar(40)
   specification String?      @db.VarChar(2000)
+  conditionText String?      @map("condition_text") @db.VarChar(2000)
   kind          String       @db.VarChar(12)
   scope         String       @default("ROW") @db.VarChar(6)
   unit          String?      @db.VarChar(30)
@@ -631,6 +647,7 @@ model TestParameter {
   name String @db.VarChar(200)
   clauseNo String? @map("clause_no") @db.VarChar(40)
   specification String? @db.VarChar(2000)
+  conditionText String? @map("condition_text") @db.VarChar(2000)
   kind String @db.VarChar(12)
   scope String @db.VarChar(6)
   unit String? @db.VarChar(30)
@@ -763,6 +780,13 @@ model Report {
   environment String? @db.VarChar(500)
   statement String? @db.VarChar(2000)
   includePhotos Boolean @default(false) @map("include_photos")
+  printFormat String @default("INTERNAL") @map("print_format") @db.VarChar(10)
+  reviewedAt DateTime? @map("reviewed_at") @db.Timestamptz(6)
+  reviewedBy BigInt? @map("reviewed_by")
+  approvedAt DateTime? @map("approved_at") @db.Timestamptz(6)
+  approvedBy BigInt? @map("approved_by")
+  issueCount Int @default(0) @map("issue_count")
+  revisionReason String? @map("revision_reason") @db.VarChar(500)
   cancelReason String? @map("cancel_reason") @db.VarChar(500)
   version Int @default(1)
   createdBy BigInt @map("created_by")
@@ -774,6 +798,9 @@ model Report {
   engineer User @relation("ReportEngineer", fields: [engineerId], references: [id])
   submitter User? @relation("ReportSubmitter", fields: [submittedBy], references: [id])
   creator User @relation("ReportCreator", fields: [createdBy], references: [id])
+  reviewer User? @relation("ReportReviewer", fields: [reviewedBy], references: [id])
+  approver User? @relation("ReportApprover", fields: [approvedBy], references: [id])
+  issues ReportIssue[]
   jobs ReportJob[]
   equipment ReportEquipment[]
   revisions ReportVersion[]
@@ -820,6 +847,7 @@ model ReportVersion {
   uploader User @relation("ReportVersionUploader", fields: [uploadedBy], references: [id])
   files ReportVersionFile[]
   @@unique([reportId, versionNo])
+  issues ReportIssue[]
   @@map("report_versions")
 }
 
@@ -846,4 +874,58 @@ model ReportEvent {
   report Report @relation(fields: [reportId], references: [id])
   performer User @relation("ReportEventPerformer", fields: [performedBy], references: [id])
   @@map("report_events")
+}
+
+model ReportIssue {
+  id BigInt @id @default(autoincrement())
+  reportId BigInt @map("report_id")
+  issueNo Int @map("issue_no")
+  reportVersionId BigInt @map("report_version_id")
+  title String @db.VarChar(200)
+  conclusion String @db.VarChar(12)
+  reason String? @db.VarChar(500)
+  reviewedBy BigInt @map("reviewed_by")
+  reviewedAt DateTime @map("reviewed_at") @db.Timestamptz(6)
+  approvedBy BigInt @map("approved_by")
+  approvedAt DateTime @map("approved_at") @db.Timestamptz(6)
+  issuedBy BigInt @map("issued_by")
+  issuedAt DateTime @default(now()) @map("issued_at") @db.Timestamptz(6)
+  originalName String? @map("original_name") @db.VarChar(255)
+  storedName String? @unique @map("stored_name") @db.VarChar(64)
+  sizeBytes Int? @map("size_bytes")
+  sha256 String? @db.Char(64)
+  report Report @relation(fields: [reportId], references: [id])
+  version ReportVersion @relation(fields: [reportVersionId], references: [id])
+  reviewer User @relation("IssueReviewer", fields: [reviewedBy], references: [id])
+  approver User @relation("IssueApprover", fields: [approvedBy], references: [id])
+  issuer User @relation("IssueIssuer", fields: [issuedBy], references: [id])
+  @@unique([reportId, issueNo], map: "report_issues_number_uq")
+  @@map("report_issues")
+}
+
+model Notification {
+  id BigInt @id @default(autoincrement())
+  userId BigInt @map("user_id")
+  type String @db.VarChar(40)
+  params Json @default("{}")
+  link String @db.VarChar(200)
+  dedupeKey String? @map("dedupe_key") @db.VarChar(120)
+  readAt DateTime? @map("read_at") @db.Timestamptz(6)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user User @relation(fields: [userId], references: [id])
+  @@unique([userId, dedupeKey], map: "notifications_dedupe_uq")
+  @@map("notifications")
+}
+
+model SystemSetting {
+  id         BigInt   @id @default(autoincrement())
+  settingKey String   @unique @map("setting_key") @db.VarChar(60)
+  value      String   @db.VarChar(2000)
+  updatedBy  BigInt   @map("updated_by")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  updater    User     @relation(fields: [updatedBy], references: [id])
+
+  @@map("system_settings")
 }

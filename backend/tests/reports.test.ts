@@ -18,7 +18,8 @@ test('only the draft can be edited, uploaded to and submitted', () => {
   const own = reportActions(facts(), actor(5, 'LAB_ENGINEER'));
   assert.deepEqual([own.edit, own.upload, own.submit, own.cancel, own.remove], [true, true, true, false, false]);
   assert.equal(reportActions(facts({ currentVersion: 0 }), actor(5, 'LAB_ENGINEER')).submit, false);
-  for (const status of ['UNDER_REVIEW', 'APPROVED', 'ISSUED', 'REVISED', 'CANCELLED']) {
+  // REVISED is editable from Phase 8A (see approval.test.ts).
+  for (const status of ['UNDER_REVIEW', 'APPROVED', 'ISSUED', 'CANCELLED']) {
     const a = reportActions(facts({ status }), actor(1, 'LAB_MANAGER'));
     assert.deepEqual([a.edit, a.upload, a.submit, a.remove], [false, false, false, false], status);
   }
@@ -30,9 +31,10 @@ test('engineers change only their own reports', () => {
   assert.equal(reportActions(facts(), actor(1, 'LAB_MANAGER')).edit, true);
 });
 
-test('QA returns but cannot edit; auditor is read only', () => {
-  const qa = reportActions(facts({ status: 'UNDER_REVIEW' }), actor(9, 'QA_ENGINEER'));
-  assert.deepEqual([qa.returnToDraft, qa.edit, qa.cancel], [true, false, false]);
+test('only the approver returns a submitted report; auditor is read only', () => {
+  const manager = reportActions(facts({ status: 'UNDER_REVIEW' }), actor(1, 'LAB_MANAGER'));
+  assert.deepEqual([manager.returnToDraft, manager.edit], [true, false]);
+  assert.equal(reportActions(facts({ status: 'UNDER_REVIEW' }), actor(5, 'LAB_ENGINEER')).returnToDraft, false);
   assert.ok(Object.values(reportActions(facts({ status: 'UNDER_REVIEW' }), actor(10, 'AUDITOR'))).every((x) => !x));
   assert.ok(!permissionsOf('DEPT_HEAD').includes('reports.view'));
 });
@@ -88,6 +90,6 @@ test('revision fields and file types', () => {
 });
 
 test('upgrade grants only the new report permissions to existing roles', () => {
-  const added = new Set(['reports.view', 'reports.prepare', 'reports.review', 'reports.manage_all']);
-  assert.deepEqual(grantsToApply('QA_ENGINEER', permissionsOf('QA_ENGINEER'), false, added), ['reports.view', 'reports.review']);
+  const added = new Set(['reports.view', 'reports.prepare', 'reports.manage_all']);
+  assert.deepEqual(grantsToApply('LAB_ENGINEER', permissionsOf('LAB_ENGINEER'), false, added), ['reports.view', 'reports.prepare']);
 });

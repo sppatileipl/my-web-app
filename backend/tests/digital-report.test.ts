@@ -76,3 +76,63 @@ test('limits and dates are printed plainly', () => {
   assert.equal(printDate('2026-11-30'), '30-11-2026');
   assert.equal(printDate(null), '--');
 });
+
+test('the internal and NABL print formats use the company header and footer', () => {
+  const internal = sampleData();
+  const nabl = { ...sampleData(), ulrNumber: 'ULR-SAMPLE-1', printFormat: 'NABL' as const };
+  const branding = {
+    ...sampleOptions().branding, logo: 'data:image/png;base64,AAAA', nablLogo: 'data:image/png;base64,BBBB',
+    formatNo: 'F-TEST', amendment: '03 / internal', nablAmendment: '04 / nabl', nablNote: 'Invented NABL note.',
+  };
+  const options = { ...sampleOptions(), branding };
+
+  const internalHead = renderHeader(internal, options);
+  assert.match(internalHead, /Test Report/);
+  assert.match(internalHead, /Address:- /);
+  assert.match(internalHead, /AAAA/);
+  assert.doesNotMatch(internalHead, /BBBB|ULR no\.-/);
+  const internalFoot = renderFooter(options);
+  assert.match(internalFoot, /Format no\. F-TEST/);
+  assert.match(internalFoot, /Amend No\.\/ Date:- 03 \/ internal/);
+  assert.doesNotMatch(internalFoot, /Invented NABL note|04 \/ nabl/);
+
+  const nablHead = renderHeader(nabl, options);
+  assert.match(nablHead, /AAAA/);
+  assert.match(nablHead, /BBBB/);
+  assert.match(nablHead, /ULR no\.- ULR-SAMPLE-1/);
+  const nablFoot = renderFooter(options, 'NABL');
+  assert.match(nablFoot, /Invented NABL note/);
+  assert.match(nablFoot, /Amend No\.\/ Date:- 04 \/ nabl/);
+  // Without its own amendment text the NABL footer uses the general one.
+  assert.match(renderFooter({ ...options, branding: { ...branding, nablAmendment: '' } }, 'NABL'), /03 \/ internal/);
+  // Texts saved before the NABL settings existed still print.
+  const old = { ...branding, nablLogo: undefined, nablNote: undefined, nablAmendment: undefined };
+  assert.doesNotMatch(renderHeader(nabl, { ...options, branding: old }), /BBBB/);
+  assert.doesNotMatch(renderFooter({ ...options, branding: old }, 'NABL'), /undefined/);
+});
+
+test('the report body follows the company format', () => {
+  const html = renderBody(sampleData(), sampleOptions());
+  assert.match(html, /Test Result/);
+  assert.match(html, /As in specification/);
+  assert.match(html, /Observation Table/);
+  assert.match(html, /\*\*\*End of Report\*\*\*/);
+  assert.match(html, /class="brandmark">[A-Z]+</);
+});
+
+test('the print format is part of the data only for NABL, so earlier fingerprints stay valid', () => {
+  assert.equal('printFormat' in sampleData(), false);
+  assert.notEqual(fingerprint({ ...sampleData(), printFormat: 'NABL' }), fingerprint(sampleData()));
+});
+
+test('a NABL report cannot be submitted without a ULR number', () => {
+  const base = { source: 'DIGITAL', currentVersion: 1, conclusion: 'PASS', remarks: null, pdfOutdated: false,
+    jobs: [{ jobNumber: 'TJ-1', status: 'SUBMITTED', verdict: 'PASS' }] };
+  assert.deepEqual(submitBlockers({ ...base, printFormat: 'INTERNAL', ulrNumber: null }), []);
+  assert.match(submitBlockers({ ...base, printFormat: 'NABL', ulrNumber: ' ' })[0], /ULR number/);
+  assert.deepEqual(submitBlockers({ ...base, printFormat: 'NABL', ulrNumber: 'ULR-1' }), []);
+  assert.equal(createReportSchema.parse({ sampleId: 1, engineerId: 1, title: 'Report', labReference: null, ulrNumber: null,
+    reportDate: '2026-01-01', conclusion: null, remarks: null, jobIds: [], equipmentIds: [] }).printFormat, 'INTERNAL');
+  assert.equal(createReportSchema.safeParse({ sampleId: 1, engineerId: 1, title: 'Report', labReference: null, ulrNumber: null,
+    reportDate: '2026-01-01', conclusion: null, remarks: null, jobIds: [], equipmentIds: [], printFormat: 'ISO' }).success, false);
+});

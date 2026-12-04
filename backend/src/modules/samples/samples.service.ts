@@ -21,7 +21,7 @@ export const MAX_ATTACHMENTS_PER_SAMPLE = 20;
 const stale = () => conflict('This sample was changed by someone else. Reload and try again.');
 
 /** A sample is visible exactly when its test request is visible. */
-function visibleRequestWhere(actor: AuthUser): Prisma.TestRequestWhereInput {
+export function visibleRequestWhere(actor: AuthUser): Prisma.TestRequestWhereInput {
   if (!canViewAny(actor)) return { id: BigInt(-1) };
   const v = visibility(actor);
   if (v.everything) return {};

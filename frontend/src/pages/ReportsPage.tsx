@@ -40,7 +40,11 @@ export function ReportsPage() {
     { key: 'engineer', label: t('engineer'), render: (r) => r.engineerName },
     { key: 'date', label: t('reportDate'), sortKey: 'reportDate', render: (r) => showDate(r.reportDate) },
     { key: 'revision', label: t('revision'), render: (r) => r.currentVersion || '—' },
-    { key: 'status', label: t('status'), sortKey: 'status', render: (r) => <ReportStatusBadge status={r.status} /> },
+    { key: 'status', label: t('status'), sortKey: 'status', render: (r) => (
+      <><ReportStatusBadge status={r.status} />
+        {r.status === 'UNDER_REVIEW' && (
+          <div className="mt-1 text-xs text-slate-500">{t('awaitingApproval')}</div>
+        )}</>) },
     { key: 'conclusion', label: t('conclusion'), render: (r) => <VerdictBadge verdict={r.conclusion} /> },
   ];
 

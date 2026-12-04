@@ -150,7 +150,7 @@ test('equipment permissions by role', () => {
   assert.ok(grants('LAB_MANAGER').includes('equipment.manage'));
   assert.ok(grants('LAB_ENGINEER').includes('equipment.calibrate'));
   assert.equal(grants('LAB_ENGINEER').includes('equipment.manage'), false);
-  for (const r of ['QA_ENGINEER', 'AUDITOR']) {
+  for (const r of ['AUDITOR']) {
     assert.deepEqual(grants(r).filter((g) => g.startsWith('equipment.')), ['equipment.view']);
   }
   for (const r of ['DEPT_REQUESTER', 'DEPT_HEAD']) assert.equal(grants(r).some((g) => g.startsWith('equipment.')), false);

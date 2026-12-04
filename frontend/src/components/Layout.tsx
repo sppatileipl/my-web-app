@@ -1,68 +1,58 @@
-import { useState } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
-import { Key } from '../i18n/translations';
+import { GlobalSearch } from './GlobalSearch';
+import { NotificationBell } from './NotificationBell';
+import { Sidebar } from './Sidebar';
+import { UserMenu } from './UserMenu';
+import { Icon } from './Icon';
+import { locate, visibleMenu } from './menu';
 
-/** Menu entries are shown only when the user holds the required permission. */
-export const REQUEST_VIEW = ['requests.view_own', 'requests.view_department', 'requests.view_all'];
-
-export const NAV: { to: string; label: Key; anyOf?: string[] }[] = [
-  { to: '/', label: 'home' },
-  { to: '/requests', label: 'testRequests', anyOf: REQUEST_VIEW },
-  { to: '/samples', label: 'samples', anyOf: ['samples.view'] },
-  { to: '/test-jobs', label: 'testJobs', anyOf: ['jobs.view'] },
-  { to: '/schedule', label: 'schedule', anyOf: ['jobs.view'] },
-  { to: '/reports', label: 'testReports', anyOf: ['reports.view'] },
-  { to: '/equipment', label: 'equipment', anyOf: ['equipment.view'] },
-  { to: '/calibration', label: 'calibration', anyOf: ['equipment.view'] },
-  { to: '/maintenance', label: 'maintenance', anyOf: ['equipment.view'] },
-  { to: '/test-master', label: 'testMaster', anyOf: ['testmaster.view'] },
-  { to: '/masters', label: 'masters', anyOf: ['masters.view'] },
-  { to: '/users', label: 'users', anyOf: ['users.view'] },
-  { to: '/departments', label: 'departments', anyOf: ['departments.view'] },
-  { to: '/roles', label: 'roles', anyOf: ['roles.view'] },
-];
-
-export function LanguageSwitch() {
-  const { lang, setLang, t } = useAuth();
-  return (
-    <select aria-label={t('language')} className="input w-auto" value={lang} onChange={(e) => setLang(e.target.value as 'en' | 'mr')}>
-      <option value="en">English</option>
-      <option value="mr">मराठी</option>
-    </select>
-  );
-}
+export { REQUEST_VIEW } from './menu';
+export { LanguageSwitch } from './LanguageSwitch';
 
 export function Layout() {
-  const { user, t, can, signOut } = useAuth();
+  const { t, can } = useAuth();
+  const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
+  const current = locate(visibleMenu(can), pathname);
+  // Pages reached without a menu entry still get a name in the top bar.
+  const title = current.item?.label ?? (pathname === '/notifications' ? 'notifications' : null);
+
+  useEffect(() => { setOpen(false); }, [pathname]);
+  useEffect(() => {
+    if (!open) return;
+    const escape = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('keydown', escape);
+    return () => document.removeEventListener('keydown', escape);
+  }, [open]);
+
   return (
     <div className="min-h-screen md:flex">
-      <aside className={`${open ? 'block' : 'hidden'} bg-slate-900 text-slate-200 md:block md:w-64 md:shrink-0`}>
-        <div className="border-b border-slate-700 px-5 py-4 font-semibold">{t('appName')}</div>
-        <nav className="space-y-1 p-3">
-          {NAV.filter((n) => !n.anyOf || n.anyOf.some(can)).map((n) => (
-            <NavLink key={n.to} to={n.to} end={n.to === '/'} onClick={() => setOpen(false)}
-              className={({ isActive }) => `block rounded-md px-3 py-2 text-sm ${isActive ? 'bg-sky-700 text-white' : 'hover:bg-slate-800'}`}>
-              {t(n.label)}
-            </NavLink>
-          ))}
-        </nav>
+      {open && <div className="fixed inset-0 z-30 bg-slate-900/50 md:hidden" onClick={() => setOpen(false)} aria-hidden="true" />}
+      {/* A drawer on small screens; a fixed column beside the page on large ones. */}
+      <aside className={`${open ? 'block' : 'hidden'} fixed inset-y-0 left-0 z-40 w-72 max-w-[85vw] overflow-y-auto bg-brand-navy md:sticky md:top-0 md:z-auto md:block md:h-screen md:w-64 md:shrink-0`}>
+        <Sidebar onNavigate={() => setOpen(false)} />
       </aside>
       <div className="min-w-0 flex-1">
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3">
-          <button type="button" className="btn-secondary md:hidden" aria-expanded={open} onClick={() => setOpen(!open)}>{t('menu')}</button>
-          <div className="text-sm">
-            <div className="font-medium">{user!.fullName}</div>
-            <div className="text-slate-500">{user!.roleName}{user!.departmentName ? ` · ${user!.departmentName}` : ''}</div>
+        <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-2.5">
+          <div className="flex min-w-0 items-center gap-3 lg:w-56 lg:shrink-0 xl:w-72">
+            <button type="button" className="btn-secondary !px-2.5 md:hidden" aria-expanded={open} aria-label={t('menu')}
+              onClick={() => setOpen(!open)}><Icon name="menu" /></button>
+            <nav aria-label={t('breadcrumb')} className="min-w-0 truncate text-sm text-slate-500">
+              {current.group && <span className="hidden sm:inline">{t(current.group.label)}<span className="mx-2">/</span></span>}
+              {title && current.item && pathname !== current.item.to
+                ? <Link to={current.item.to} className="font-medium text-sky-700 hover:underline">{t(title)}</Link>
+                : title && <span className="font-medium text-slate-800">{t(title)}</span>}
+            </nav>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <LanguageSwitch />
-            <NavLink to="/change-password" className="link-btn">{t('changePassword')}</NavLink>
-            <button type="button" className="btn-secondary" onClick={() => signOut().catch(() => {})}>{t('signOut')}</button>
+          <div className="flex flex-1 items-center justify-end gap-2">
+            <GlobalSearch />
+            <NotificationBell />
+            <UserMenu />
           </div>
         </header>
-        <main className="p-4 md:p-6"><Outlet /></main>
+        <main className="mx-auto max-w-screen-2xl p-4 md:p-6"><Outlet /></main>
       </div>
     </div>
   );
