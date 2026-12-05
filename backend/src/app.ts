@@ -1,3 +1,5 @@
+// First: sets the wording of built-in validation messages before any rule runs.
+import './lib/zod-messages';
 import express, { Router } from 'express';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';

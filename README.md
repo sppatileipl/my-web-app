@@ -9,7 +9,7 @@ Backend: Node.js, Express, Prisma, PostgreSQL. Frontend: React, Vite, Tailwind.
 |---|---|
 | Backend type check (`npm run typecheck`) | Passed (4 Dec 2026) |
 | Frontend type check (`npx tsc --noEmit`) | Passed (4 Dec 2026) |
-| Backend unit tests (`npm test`) | 169/169 passed (4 Dec 2026) |
+| Backend unit tests (`npm test`) | 171/171 passed (5 Dec 2026) |
 | SQL migrations on PostgreSQL 16, constraints, append-only audit triggers | Passed, see docs/TESTING.md |
 | Frontend lint and unit tests (`npm run lint`, `npm test`) | Clean, 21/21 passed (4 Dec 2026) |
 | Stored file check (`npm run verify:files` in backend) | 15/15 files match (4 Dec 2026) |
