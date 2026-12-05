@@ -8,6 +8,7 @@ import { asyncHandler } from './lib/http';
 import { notFound } from './lib/errors';
 import { errorHandler } from './middleware/error';
 import { authenticate, requirePasswordChanged } from './middleware/auth';
+import { apiLimiter, HEAVY_PATHS, heavyLimiter } from './middleware/rate-limit';
 import { authRoutes } from './modules/auth/auth.routes';
 import { userRoutes } from './modules/users/users.routes';
 import { departmentRoutes } from './modules/departments/departments.routes';
@@ -36,7 +37,14 @@ if (env.NODE_ENV !== 'production') app.use('/api/docs', swaggerUi.serve, swagger
 
 // Over plain HTTP the browser must not be told to switch the page's files to HTTPS.
 app.use(helmet({
-  contentSecurityPolicy: { directives: { upgradeInsecureRequests: env.COOKIE_SECURE ? [] : null } },
+  contentSecurityPolicy: {
+    directives: {
+      upgradeInsecureRequests: env.COOKIE_SECURE ? [] : null,
+      // The file viewer shows checked PDFs and photos from blob: addresses made by the app itself.
+      frameSrc: ["'self'", 'blob:'],
+      imgSrc: ["'self'", 'data:', 'blob:'],
+    },
+  },
 }));
 app.use(express.json({ limit: '100kb' }));
 app.use(cookieParser());
@@ -50,7 +58,8 @@ const api = Router();
 api.use((_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
 api.use('/auth', authRoutes);
 // Everything below needs a valid session and a non-temporary password.
-api.use(authenticate, requirePasswordChanged);
+api.use(authenticate, requirePasswordChanged, apiLimiter);
+api.use(HEAVY_PATHS, heavyLimiter);
 api.use('/notifications', notificationRoutes);
 api.use('/dashboard', dashboardRoutes);
 api.use('/search', searchRoutes);

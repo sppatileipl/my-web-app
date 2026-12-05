@@ -58,7 +58,7 @@ export function DepartmentsPage() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">{t('departments')}</h1>
+        <h1 className="page-title">{t('departments')}</h1>
         <div className="flex gap-2">
           <button className="btn-secondary" onClick={() => exportCsv.mutate()}>{t('exportCsv')}</button>
           {can('departments.manage') && <button className="btn-primary" onClick={() => setEditing('new')}>{t('newDepartment')}</button>}

@@ -67,7 +67,7 @@ export function MaintenancePage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">{t('maintenance')}</h1>
+        <h1 className="page-title">{t('maintenance')}</h1>
         {can('equipment.maintain') && <button className="btn-primary" onClick={() => setAdding(true)}>{t('scheduleMaintenance')}</button>}
       </div>
       <ErrorBox message={failure ? errorText(failure) : ''} />
@@ -77,7 +77,7 @@ export function MaintenancePage() {
         <div className="grid gap-3 sm:grid-cols-3">
           {([['overdue', counts?.overdue], ['calDueSoon', counts?.dueSoon], ['equipmentUnderMaintenance', counts?.underMaintenance]] as const)
             .map(([label, value]) => (
-              <div key={label} className="card p-4">
+              <div key={label} className="card p-5">
                 <div className="text-2xl font-semibold">{value ?? '–'}</div>
                 <div className="text-sm text-slate-600">{t(label)}</div>
               </div>

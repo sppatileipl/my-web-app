@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "prod-build-check",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": ["-NoProfile", "-Command", "cd backend; $env:PORT='4100'; $env:SERVE_FRONTEND_DIR='../frontend/dist'; npx tsx src/server.ts"],
+      "port": 4100
+    }
+  ]
+}

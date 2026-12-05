@@ -56,10 +56,10 @@ export function AuditPage() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-2xl font-semibold">{t('auditTrail')}</h1>
+        <h1 className="page-title">{t('auditTrail')}</h1>
         <p className="text-sm text-slate-500">{t('auditHint')}</p>
       </div>
-      <form onSubmit={apply} className="card grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3">
+      <form onSubmit={apply} className="card grid gap-3 p-5 sm:grid-cols-2 lg:grid-cols-3">
         <Field label={t('auditUser')}>
           <select className="input" value={draft.userId} onChange={set('userId')}>
             <option value="">{t('allOption')}</option>

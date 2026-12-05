@@ -90,10 +90,29 @@ backups: watch the disk space. Copy backups to another computer. Keep `backend\.
 
 Docker (in the project root):
 ```powershell
-docker compose exec db pg_dump -U testlab -Fc -f /tmp/db.dump testlab
-docker compose cp db:/tmp/db.dump .\db.dump
-docker compose cp backend:/app/storage/uploads .\uploads-backup
+powershell -ExecutionPolicy Bypass -File .\scripts\backup-docker.ps1 -Destination "D:\TestLab-Backups" -KeepLast 14
 ```
+It runs `pg_dump` inside the database container (no password needed), checks the dump can be read, and
+copies it and the uploaded files into a new dated folder. `-KeepLast 14` keeps the newest 14 backups; leave it
+out to keep all of them.
+
+### Nightly backups
+From an administrator PowerShell in the project root, run once:
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\register-backup-task.ps1 -Destination "D:\TestLab-Backups"
+```
+Add `-Docker -KeepLast 14` for a Docker install, and `-At 23:00` for another time (default 01:30). It creates the
+Windows task "TestLab nightly backup", which writes its output to `backup-task.log` in the destination. Run
+`Start-ScheduledTask -TaskName 'TestLab nightly backup'` once and check that a new dated folder appears.
+
+### Check the stored files
+```powershell
+cd backend
+npm run verify:files
+```
+It checks every stored report file, issued PDF, attachment and certificate against the SHA-256 recorded in the
+database, and lists any that are missing or changed. Run it after a restore and from time to time; it exits
+with an error when a file fails, so it can also be scheduled.
 
 ## Restore (practise on a spare database first)
 Restoring over the live database destroys newer data. Restore into a **new, empty** database:

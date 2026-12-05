@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: testlab
+          POSTGRES_USER: testlab
+          POSTGRES_PASSWORD: ci-only-password
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U testlab -d testlab"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      # Throwaway values for CI only; the real ones live in backend/.env on the server.
+      DATABASE_URL: postgresql://testlab:ci-only-password@localhost:5432/testlab?schema=public
+      JWT_ACCESS_SECRET: ci-only-secret-not-used-anywhere-else-0123456789
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - name: Known vulnerabilities in production packages
+        run: npm audit --omit=dev --audit-level=high
+      - run: npm run db:generate
+      - name: Type check
+        run: npm run typecheck
+      - name: Unit tests
+        run: npm test
+      - name: Apply all migrations to an empty PostgreSQL 16
+        run: npm run db:migrate
+      - name: Build
+        run: npx tsc -p tsconfig.json
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: Known vulnerabilities
+        run: npm audit --audit-level=high
+      - name: Lint
+        run: npm run lint -- --max-warnings 0
+      - name: Unit tests
+        run: npm test
+      - name: Type check and build
+        run: npm run build

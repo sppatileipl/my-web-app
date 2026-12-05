@@ -72,18 +72,27 @@ export async function api<T>(path: string, method = 'GET', body?: unknown): Prom
   }
 }
 
-/** Downloads need the Authorization header, so they cannot be plain links. */
-export async function downloadFile(path: string, fileName: string): Promise<void> {
+/** Files need the Authorization header, so they cannot be plain links. */
+export async function fetchFile(path: string): Promise<Blob> {
   let res = await send(path, 'GET');
   if (res.status === 401) {
     try { await refreshSession(); } catch (e) { onSessionLost(); throw e; }
     res = await send(path, 'GET');
   }
   if (!res.ok) throw await toError(res);
-  const url = URL.createObjectURL(await res.blob());
+  return res.blob();
+}
+
+/** Saves a file to the user's downloads. */
+export function saveBlob(blob: Blob, fileName: string) {
+  const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url; a.download = fileName; a.click();
   URL.revokeObjectURL(url);
+}
+
+export async function downloadFile(path: string, fileName: string): Promise<void> {
+  saveBlob(await fetchFile(path), fileName);
 }
 
 /** Loads every page of a list endpoint (100 rows per request). */

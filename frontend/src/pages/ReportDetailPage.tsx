@@ -1,7 +1,8 @@
 import { useState } from 'react';
+import { useFileViewer } from '../components/FileViewer';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, downloadFile, errorText } from '../lib/api';
+import { api, errorText } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { showDate, showDateTime } from '../lib/requests';
 import { REPORT_EVENT_LABEL, reportKindLabel, ReportDetail, ReportMachine } from '../lib/reports';
@@ -66,8 +67,9 @@ function Report({ report, reload }: { report: ReportDetail; reload: () => Promis
   const issue = () => {
     if (window.confirm(t('confirmIssue'))) act.mutate({ path: '/issue', method: 'POST', body: { version: report.version } });
   };
+  const viewer = useFileViewer();
   const pdf = useMutation({
-    mutationFn: (i: { id: number; fileName: string }) => downloadFile(`/reports/${report.id}/issues/${i.id}`, i.fileName),
+    mutationFn: (i: { id: number; fileName: string }) => viewer.open(`/reports/${report.id}/issues/${i.id}`, i.fileName),
   });
   const submit = () => {
     if (window.confirm(t('confirmSubmitReport'))) {
@@ -101,7 +103,7 @@ function Report({ report, reload }: { report: ReportDetail; reload: () => Promis
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="font-mono text-2xl font-semibold">{report.reportNumber}</h1>
+          <h1 className="page-title font-mono">{report.reportNumber}</h1>
           <ReportStatusBadge status={report.status} />
           <span>{report.title}</span>
         </div>
@@ -161,13 +163,13 @@ function Report({ report, reload }: { report: ReportDetail; reload: () => Promis
       )}
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <dl className="card grid gap-3 p-4 text-sm sm:grid-cols-2 lg:col-span-2">
+        <dl className="card grid gap-3 p-5 text-sm sm:grid-cols-2 lg:col-span-2">
           {facts.map(([label, value]) => (
             <div key={label}><dt className="text-slate-500">{label}</dt><dd className="whitespace-pre-line break-words">{value}</dd></div>
           ))}
           <div><dt className="text-slate-500">{t('conclusion')}</dt><dd>{report.conclusion ? <VerdictBadge verdict={report.conclusion} /> : '—'}</dd></div>
         </dl>
-        <div className="card space-y-2 p-4 text-sm">
+        <div className="card space-y-2 p-5 text-sm">
           <h2 className="text-lg font-semibold">{t('coveredJobs')}</h2>
           {!report.jobs.length && <p className="text-slate-500">{t('noRecords')}</p>}
           {report.jobs.map((j) => (
@@ -181,7 +183,7 @@ function Report({ report, reload }: { report: ReportDetail; reload: () => Promis
       </div>
 
       {report.issues.length > 0 && (
-        <div className="card space-y-2 p-4 text-sm">
+        <div className="card space-y-2 p-5 text-sm">
           <h2 className="text-lg font-semibold">{t('issuedCopies')}</h2>
           {report.issues.map((i) => (
             <div key={i.id} className="border-t border-slate-100 pt-2">
@@ -203,7 +205,7 @@ function Report({ report, reload }: { report: ReportDetail; reload: () => Promis
 
       <ReportRevisions report={report} onChanged={changed} />
 
-      <div className="card overflow-x-auto p-4">
+      <div className="card overflow-x-auto p-5">
         <h2 className="mb-2 text-lg font-semibold">{t('equipment')}</h2>
         {!machines.length ? <p className="text-sm text-slate-500">{t('noRecords')}</p> : (
           <table className="min-w-full text-sm">
@@ -226,7 +228,7 @@ function Report({ report, reload }: { report: ReportDetail; reload: () => Promis
         )}
       </div>
 
-      <div className="card space-y-2 p-4 text-sm">
+      <div className="card space-y-2 p-5 text-sm">
         <h2 className="text-lg font-semibold">{t('history')}</h2>
         {report.events.map((e) => (
           <div key={e.id} className="border-t border-slate-100 pt-2">

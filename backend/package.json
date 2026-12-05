@@ -10,7 +10,8 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
-    "test": "tsx --test tests/rules.test.ts tests/validation.test.ts tests/requests.test.ts tests/samples.test.ts tests/equipment.test.ts tests/import.test.ts tests/evaluation.test.ts tests/testmaster.test.ts tests/testjobs.test.ts tests/reports.test.ts tests/digital-report.test.ts tests/approval.test.ts tests/notifications.test.ts tests/analytics.test.ts tests/phase10.test.ts tests/workspace.test.ts tests/product-import.test.ts tests/standard-import.test.ts tests/quick-report.test.ts"
+    "test": "tsx --test tests/rules.test.ts tests/validation.test.ts tests/requests.test.ts tests/samples.test.ts tests/equipment.test.ts tests/import.test.ts tests/evaluation.test.ts tests/testmaster.test.ts tests/testjobs.test.ts tests/reports.test.ts tests/digital-report.test.ts tests/approval.test.ts tests/notifications.test.ts tests/analytics.test.ts tests/phase10.test.ts tests/workspace.test.ts tests/product-import.test.ts tests/standard-import.test.ts tests/quick-report.test.ts tests/rate-limit.test.ts tests/file-integrity.test.ts",
+    "verify:files": "tsx scripts/verify-files.ts"
   },
   "dependencies": {
     "@prisma/client": "^5.22.0",

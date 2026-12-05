@@ -55,7 +55,7 @@ function Detail({ id }: { id: string }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">{tpl.name}</h1>
+          <h1 className="page-title">{tpl.name}</h1>
           <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-600">
             <span className="font-mono">{tpl.code}</span> · {t('revision')} {tpl.revision} <TemplateStatusBadge status={tpl.status} />
           </p>
@@ -86,7 +86,7 @@ function Detail({ id }: { id: string }) {
         </div>
       )}
 
-      <div className="card grid gap-3 p-4 text-sm sm:grid-cols-2">
+      <div className="card grid gap-3 p-5 text-sm sm:grid-cols-2">
         {([
           [t('standard'), tpl.referenceStandard ?? '—'], [t('resultLayout'), t(LAYOUT_LABEL[tpl.layout])],
           [t('rowHeading'), tpl.rowHeading], [t('defaultRows'), tpl.defaultRows.join(', ') || '—'],

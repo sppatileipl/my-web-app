@@ -17,6 +17,7 @@ export function RolesPage() {
   const role = roles.data?.find((r) => r.id === selected) ?? roles.data?.[0];
   const editable = can('roles.manage') && !!role && role.code !== 'SUPER_ADMIN';
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- reset only when another role or a changed permission list arrives
   useEffect(() => { setChecked(role?.permissions ?? []); }, [role?.id, role?.permissions.join()]);
 
   const save = useMutation({
@@ -27,7 +28,7 @@ export function RolesPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">{t('roles')}</h1>
+      <h1 className="page-title">{t('roles')}</h1>
       <ErrorBox message={failure ? errorText(failure) : ''} />
       <Notice message={save.isSuccess ? t('saved') : ''} />
       <div className="grid gap-4 lg:grid-cols-[18rem_1fr]">
@@ -39,7 +40,7 @@ export function RolesPage() {
             </button>
           ))}
         </div>
-        <div className="card p-5">
+        <div className="card p-6">
           <p className="mb-4 text-sm text-slate-500">{role?.description}</p>
           <div className="space-y-2">
             {perms.data?.map((p) => (

@@ -98,7 +98,7 @@ export function UsersPage() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">{t('users')}</h1>
+        <h1 className="page-title">{t('users')}</h1>
         <div className="flex gap-2">
           <button className="btn-secondary" onClick={exportAll}>{t('exportCsv')}</button>
           {can('users.manage') && <button className="btn-primary" onClick={() => setEditing('new')}>{t('newUser')}</button>}

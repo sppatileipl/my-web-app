@@ -16,7 +16,7 @@ export function RequestSamples({ requestId, requestStatus }: { requestId: number
   if (!can('samples.view')) return null;
   const receivable = ['SUBMITTED_TO_LAB', 'SAMPLE_RECEIVED'].includes(requestStatus);
   return (
-    <section className="card space-y-3 p-5">
+    <section className="card space-y-3 p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-semibold">{t('samples')}</h2>
         {receivable && can('samples.manage') && (

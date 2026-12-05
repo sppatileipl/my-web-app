@@ -13,6 +13,15 @@ export function serveFrontend(app: Express, directory: string) {
   if (!fs.existsSync(index)) {
     throw new Error(`SERVE_FRONTEND_DIR: ${index} was not found. Run "npm run build" in the frontend folder.`);
   }
-  app.use(express.static(root, { index: false, dotfiles: 'ignore' }));
-  app.use((req, res, next) => (isPageRequest(req.method, req.path) ? res.sendFile(index) : next()));
+  // Files in assets/ have a content hash in their name, so browsers may keep them for a year.
+  // The page itself is checked on every visit, so a new version is picked up at once.
+  app.use(express.static(root, {
+    index: false, dotfiles: 'ignore',
+    setHeaders: (res, file) => {
+      const inAssets = path.relative(root, file).split(path.sep)[0] === 'assets';
+      res.setHeader('Cache-Control', inAssets ? 'public, max-age=31536000, immutable' : 'no-cache');
+    },
+  }));
+  app.use((req, res, next) => (isPageRequest(req.method, req.path)
+    ? res.setHeader('Cache-Control', 'no-cache').sendFile(index) : next()));
 }

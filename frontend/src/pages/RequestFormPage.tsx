@@ -84,8 +84,8 @@ function RequestForm({ options, existing }: { options: Options; existing: Reques
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <h1 className="text-2xl font-semibold">{existing ? `${t('editRequest')} ${existing.requestNumber}` : t('newRequest')}</h1>
-      <form className="card grid gap-4 p-5 sm:grid-cols-2" onSubmit={submit}>
+      <h1 className="page-title">{existing ? `${t('editRequest')} ${existing.requestNumber}` : t('newRequest')}</h1>
+      <form className="card grid gap-4 p-6 sm:grid-cols-2" onSubmit={submit}>
         <div className="sm:col-span-2"><ErrorBox message={save.error ? errorText(save.error) : ''} /></div>
         <Field label={t('department')}>
           <select className="input" required value={form.departmentId} onChange={set('departmentId')}>

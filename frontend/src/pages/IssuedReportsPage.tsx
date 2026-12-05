@@ -1,8 +1,9 @@
 /** Issued reports of the test requests a user may see. Departments use this page. */
 import { useEffect, useState } from 'react';
+import { useFileViewer } from '../components/FileViewer';
 import { useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { api, downloadFile, errorText, Page, qs } from '../lib/api';
+import { api, errorText, Page, qs } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { showDateTime } from '../lib/requests';
 import { IssuedReport, ISSUED_STATE_LABEL } from '../lib/reports';
@@ -28,9 +29,10 @@ export function IssuedReportsPage() {
     queryKey: ['issued-reports', term, page], refetchOnMount: 'always',
     queryFn: () => api<Page<IssuedReport>>(`/issued-reports?${qs({ search: term, page, pageSize: 20 })}`),
   });
+  const viewer = useFileViewer();
   const download = useMutation({
     mutationFn: (f: { reportId: number; id: number; name: string }) =>
-      downloadFile(`/issued-reports/${f.reportId}/files/${f.id}`, f.name),
+      viewer.open(`/issued-reports/${f.reportId}/files/${f.id}`, f.name),
   });
 
   const columns: Column<IssuedReport>[] = [
@@ -60,7 +62,7 @@ export function IssuedReportsPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">{t('issuedReports')}</h1>
+      <h1 className="page-title">{t('issuedReports')}</h1>
       <div className="card p-3">
         <input className="input sm:max-w-sm" type="search" maxLength={100} placeholder={t('search')} aria-label={t('search')}
           value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />

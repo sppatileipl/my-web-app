@@ -106,11 +106,11 @@ export function CsvImport<R extends ImportRow>({ config }: { config: CsvImportCo
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">{t(config.title)}</h1>
+        <h1 className="page-title">{t(config.title)}</h1>
         <Link to={config.back.to} className="btn-secondary">{t(config.back.label)}</Link>
       </div>
 
-      <div className="card space-y-3 p-4">
+      <div className="card space-y-3 p-5">
         <ul className="list-disc space-y-1 pl-5 text-sm text-slate-600">
           {config.hints.map((key) => <li key={key}>{t(key)}</li>)}
         </ul>
@@ -141,7 +141,7 @@ export function CsvImport<R extends ImportRow>({ config }: { config: CsvImportCo
       {busy && <p className="text-slate-500">{t('loading')}</p>}
 
       {commit.data && (
-        <div role="status" className="card border-green-300 bg-green-50 p-4 text-green-800">
+        <div role="status" className="card border-green-300 bg-green-50 p-5 text-green-800">
           {t('importDone')}: {t('importNew')} {commit.data.created}, {t('importUpdate')} {commit.data.updated},{' '}
           {t('importSkip')} {commit.data.skipped}. <Link to={config.back.to} className="link-btn">{t('open')}</Link>
         </div>
@@ -149,7 +149,7 @@ export function CsvImport<R extends ImportRow>({ config }: { config: CsvImportCo
 
       {data && !commit.data && (
         <>
-          <div className="card flex flex-wrap items-center justify-between gap-3 p-4">
+          <div className="card flex flex-wrap items-center justify-between gap-3 p-5">
             <div className="space-y-1">
               <p>
                 {t('importRows')}: <b>{data.totals.fileRows}</b> · {t(config.recordsLabel)}: <b>{data.totals.records}</b>

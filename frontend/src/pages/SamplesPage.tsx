@@ -74,7 +74,7 @@ export function SamplesPage() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">{t('samples')}</h1>
+        <h1 className="page-title">{t('samples')}</h1>
         <div className="flex gap-2">
           {!pending && <button className="btn-secondary" disabled={exportCsv.isPending} onClick={() => exportCsv.mutate()}>{t('exportCsv')}</button>}
           {can('samples.manage') && <Link to="/samples/new" className="btn-primary">{t('registerSample')}</Link>}

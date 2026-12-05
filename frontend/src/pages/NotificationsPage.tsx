@@ -48,7 +48,7 @@ export function NotificationsPage() {
   return (
     <div className="max-w-3xl space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">{t('notifications')}</h1>
+        <h1 className="page-title">{t('notifications')}</h1>
         <button className="btn-secondary" disabled={readAll.isPending} onClick={() => readAll.mutate()}>{t('markAllRead')}</button>
       </div>
       <label className="flex gap-2 text-sm">

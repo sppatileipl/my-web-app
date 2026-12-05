@@ -152,12 +152,12 @@ function Editor({ template }: { template: Template | null }) {
   return (
     <form className="space-y-4" onSubmit={(e: FormEvent) => { e.preventDefault(); save.mutate(); }}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">{template ? `${t('edit')}: ${template.code}` : t('newTemplate')}</h1>
+        <h1 className="page-title">{template ? `${t('edit')}: ${template.code}` : t('newTemplate')}</h1>
         <Link to={template ? `/test-master/templates/${template.id}` : '/test-master'} className="btn-secondary">{t('cancel')}</Link>
       </div>
       <ErrorBox message={standards.error ? errorText(standards.error) : ''} />
 
-      <div className="card space-y-2 p-4">
+      <div className="card space-y-2 p-5">
         <label className="block">
           <span className="text-sm font-semibold">{t('importExcel')}</span>
           <input className="input" type="file" accept=".xlsx" onChange={(e) => void importExcel(e.currentTarget)} />
@@ -167,7 +167,7 @@ function Editor({ template }: { template: Template | null }) {
         {imported && <p role="status" className="text-sm font-medium text-emerald-700">{t('importExcelDone')} ({imported.count})</p>}
       </div>
 
-      <div className="card grid gap-3 p-4 md:grid-cols-2">
+      <div className="card grid gap-3 p-5 md:grid-cols-2">
         <div className="md:col-span-2">
           <Field label={`${t('planTitle')} *`}><input className="input" required maxLength={200} value={form.name} onChange={(e) => set('name', e.target.value)} /></Field>
         </div>
@@ -186,7 +186,7 @@ function Editor({ template }: { template: Template | null }) {
         </Field>
       </div>
 
-      <div className="card overflow-x-auto p-4">
+      <div className="card overflow-x-auto p-5">
         <table className="w-full min-w-[56rem] border-collapse text-sm">
           <thead className="bg-slate-50">
             <tr>
@@ -294,7 +294,7 @@ function Editor({ template }: { template: Template | null }) {
         <button type="button" className="btn-secondary mt-3" disabled={full} onClick={() => insert(parameters.length)}>{t('addRequirement')}</button>
       </div>
 
-      <div className="card grid gap-3 p-4 md:grid-cols-2">
+      <div className="card grid gap-3 p-5 md:grid-cols-2">
         <Field label={t('preparedDesignation')} hint={t('preparedByHint')}>
           <input className="input" maxLength={120} value={form.preparedDesignation} onChange={(e) => set('preparedDesignation', e.target.value)} />
         </Field>
@@ -304,7 +304,7 @@ function Editor({ template }: { template: Template | null }) {
       </div>
 
       {/* A required field inside a closed section must be shown, or the browser cannot point to it. */}
-      <details className="card p-4" onInvalidCapture={(e) => { e.currentTarget.open = true; }}>
+      <details className="card p-5" onInvalidCapture={(e) => { e.currentTarget.open = true; }}>
         <summary className="cursor-pointer text-sm font-semibold">{t('otherSettings')}</summary>
         <div className="mt-3 grid gap-3 md:grid-cols-2">
           <Field label={t('resultLayout')}>

@@ -21,7 +21,7 @@ export function TestMasterPage() {
   const tab = TABS.find(([key]) => key === query.get('tab'))?.[0] ?? 'templates';
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">{t('testMaster')}</h1>
+      <h1 className="page-title">{t('testMaster')}</h1>
       <div className="flex flex-wrap gap-2">
         {TABS.map(([key, label]) => (
           <button key={key} aria-pressed={tab === key} className={tab === key ? 'btn-primary' : 'btn-secondary'}

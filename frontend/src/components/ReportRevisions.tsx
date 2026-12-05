@@ -1,7 +1,8 @@
 /** Revision history of a report, and a new revision: uploaded files, or a generated PDF for digital reports. */
 import { FormEvent, useRef, useState } from 'react';
+import { useFileViewer } from './FileViewer';
 import { useMutation } from '@tanstack/react-query';
-import { api, downloadFile, errorText } from '../lib/api';
+import { api, errorText } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { showDateTime } from '../lib/requests';
 import { ReportDetail } from '../lib/reports';
@@ -41,18 +42,19 @@ export function ReportRevisions({ report, onChanged }: { report: ReportDetail; o
     // A refused generation usually means the report or a job changed meanwhile.
     onError: () => { onChanged(); },
   });
+  const viewer = useFileViewer();
   const preview = useMutation({
-    mutationFn: () => downloadFile(`/reports/${report.id}/preview`, `${report.reportNumber}-preview.pdf`),
+    mutationFn: () => viewer.open(`/reports/${report.id}/preview`, `${report.reportNumber}-preview.pdf`),
   });
   const download = useMutation({
-    mutationFn: (f: { id: number; name: string }) => downloadFile(`/reports/${report.id}/files/${f.id}`, f.name),
+    mutationFn: (f: { id: number; name: string }) => viewer.open(`/reports/${report.id}/files/${f.id}`, f.name),
   });
   const failure = upload.error ?? generate.error ?? preview.error ?? download.error;
   const busy = generate.isPending || preview.isPending;
   const digital = report.source === 'DIGITAL';
 
   return (
-    <div className="card space-y-3 p-4">
+    <div className="card space-y-3 p-5">
       <h2 className="text-lg font-semibold">{t('reportFiles')}</h2>
       {!report.revisions.length && <p className="text-sm text-slate-500">{t(digital ? 'noPdfYet' : 'noReportFile')}</p>}
       {report.pdfOutdated && (

@@ -34,10 +34,10 @@ export function AnalyticsPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-semibold">{t('analytics')}</h1>
+        <h1 className="page-title">{t('analytics')}</h1>
         {a && <p className="text-sm text-slate-500">{showDate(a.period.from)} – {showDate(a.period.to)}</p>}
       </div>
-      <form onSubmit={apply} className="card flex flex-wrap items-end gap-3 p-4">
+      <form onSubmit={apply} className="card flex flex-wrap items-end gap-3 p-5">
         <Field label={t('fromDate')}>
           <input type="date" className="input" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.target.value })} />
         </Field>
@@ -48,7 +48,7 @@ export function AnalyticsPage() {
         <p className="text-xs text-slate-500">{t('periodHint')}</p>
       </form>
 
-      <section className="card space-y-3 p-4">
+      <section className="card space-y-3 p-5">
         <h2 className="font-semibold">{t('downloadReports')}</h2>
         <div className="max-w-sm">
           <Field label={t('reportName')}>

@@ -26,8 +26,8 @@ export function SettingsPage() {
   const { t, can } = useAuth();
   return (
     <div className="max-w-3xl space-y-5">
-      <h1 className="text-2xl font-semibold">{t('settings')}</h1>
-      <section className="card space-y-3 p-4">
+      <h1 className="page-title">{t('settings')}</h1>
+      <section className="card space-y-3 p-5">
         <h2 className="font-semibold">{t('myPreferences')}</h2>
         <div className="flex flex-wrap items-center gap-3">
           <span className="text-sm">{t('language')}</span>
@@ -98,12 +98,12 @@ function SystemSettings() {
       {query.isLoading && <p className="text-slate-500">{t('loading')}</p>}
       {query.data && (
         <>
-          <section className="card space-y-4 p-4">
+          <section className="card space-y-4 p-5">
             <h2 className="font-semibold">{t('reportTexts')}</h2>
             <p className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">{t('reportTextsHint')}</p>
             {group('report.')}
           </section>
-          <section className="card space-y-4 p-4">
+          <section className="card space-y-4 p-5">
             <h2 className="font-semibold">{t('reminderPeriods')}</h2>
             <p className="text-sm text-slate-500">{t('reminderPeriodsHint')}</p>
             {group('reminders.')}

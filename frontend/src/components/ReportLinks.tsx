@@ -15,7 +15,7 @@ export function ReportLinks({ jobId, sampleId }: { jobId?: number; sampleId?: nu
   });
   if (!can('reports.view')) return null;
   return (
-    <div className="card space-y-2 p-4 text-sm">
+    <div className="card space-y-2 p-5 text-sm">
       <h2 className="text-lg font-semibold">{t('testReports')} ({reports.data?.meta.total ?? 0})</h2>
       <ErrorBox message={reports.error ? errorText(reports.error) : ''} />
       {reports.data && !reports.data.data.length && <p className="text-slate-500">{t('noRecords')}</p>}

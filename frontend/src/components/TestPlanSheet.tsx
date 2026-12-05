@@ -83,7 +83,7 @@ export function TestPlanSheet({ plan }: { plan: Template }) {
     window.print();
   };
   return (
-    <div className="card space-y-3 p-4">
+    <div className="card space-y-3 p-5">
       <div className="flex justify-end">
         <button type="button" className="btn-secondary" disabled={brand.isLoading} onClick={print}>{t('printPlan')}</button>
       </div>

@@ -16,7 +16,7 @@ export function EquipmentUsage({ equipmentId }: { equipmentId: number }) {
   });
   if (!can('jobs.view')) return null;
   return (
-    <div className="card space-y-2 p-4 text-sm">
+    <div className="card space-y-2 p-5 text-sm">
       <h2 className="text-lg font-semibold">{t('usageHistory')} ({jobs.data?.meta.total ?? 0})</h2>
       <ErrorBox message={jobs.error ? errorText(jobs.error) : ''} />
       {jobs.data && !jobs.data.data.length && <p className="text-slate-500">{t('noRecords')}</p>}

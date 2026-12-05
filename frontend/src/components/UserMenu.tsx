@@ -39,7 +39,7 @@ export function UserMenu() {
         </span>
       </button>
       {open && (
-        <div id={panel} className="card absolute right-0 z-30 mt-2 w-64 space-y-3 p-4 shadow-lg">
+        <div id={panel} className="card absolute right-0 z-30 mt-2 w-64 space-y-3 p-5 shadow-lg">
           <div className="border-b border-slate-100 pb-3 text-sm">
             <div className="font-medium">{user!.fullName}</div>
             <div className="text-slate-500">{user!.roleName}{user!.departmentName ? ` · ${user!.departmentName}` : ''}</div>

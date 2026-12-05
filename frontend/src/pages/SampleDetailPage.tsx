@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
+import { useFileViewer } from '../components/FileViewer';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, downloadFile, errorText } from '../lib/api';
+import { api, errorText } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { Key } from '../i18n/translations';
 import { ACCEPTED_FILES, filesForm, showDateTime, showSize } from '../lib/requests';
@@ -33,6 +34,7 @@ type Dialog =
   | null;
 
 export function SampleDetailPage() {
+  const viewer = useFileViewer();
   const { t, can } = useAuth();
   const { id } = useParams();
   const navigate = useNavigate();
@@ -71,7 +73,7 @@ export function SampleDetailPage() {
       <Link to="/samples" className="link-btn">← {t('back')}</Link>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="font-mono text-2xl font-semibold">{s.sampleCode}</h1>
+          <h1 className="page-title font-mono">{s.sampleCode}</h1>
           <p className="text-sm text-slate-600">
             <Link to={`/requests/${s.request.id}`} className="link-btn font-mono">{s.request.requestNumber}</Link> · {s.request.projectName}
           </p>
@@ -92,7 +94,7 @@ export function SampleDetailPage() {
 
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
-          <section className="card p-5">
+          <section className="card p-6">
             <h2 className="mb-3 font-semibold">{t('details')}</h2>
             <dl className="grid gap-3 sm:grid-cols-2">
               {facts.map(([label, value]) => (
@@ -107,7 +109,7 @@ export function SampleDetailPage() {
             )}
           </section>
 
-          <section className="card space-y-3 p-5">
+          <section className="card space-y-3 p-6">
             <h2 className="font-semibold">{t('attachments')}</h2>
             {!s.attachments.length && <p className="text-sm text-slate-500">{t('noRecords')}</p>}
             <ul className="divide-y divide-slate-100">
@@ -118,7 +120,7 @@ export function SampleDetailPage() {
                     {a.name} <span className="text-slate-500">({showSize(a.sizeBytes)} · {a.uploadedBy})</span>
                   </span>
                   <span className="flex gap-3">
-                    <button className="link-btn" onClick={() => task.mutate(() => downloadFile(`/samples/${s.id}/attachments/${a.id}`, a.name))}>{t('download')}</button>
+                    <button className="link-btn" onClick={() => task.mutate(() => viewer.open(`/samples/${s.id}/attachments/${a.id}`, a.name))}>{t('open')}</button>
                     {s.allowed.removeAttachment && (
                       <button className="link-btn !text-red-700"
                         onClick={() => window.confirm(`${t('remove')}: ${a.name}\n${t('confirmAction')}`)
@@ -146,7 +148,7 @@ export function SampleDetailPage() {
 
           <ReportLinks sampleId={s.id} />
 
-          <section className="card p-5">
+          <section className="card p-6">
             <h2 className="mb-3 font-semibold">{t('tracking')}</h2>
             <ol className="space-y-4 border-l-2 border-slate-200 pl-4">
               {s.events.map((e) => {
@@ -198,7 +200,7 @@ function QrLabel({ sample }: { sample: SampleDetail }) {
     window.print();
   };
   return (
-    <section className="card h-fit space-y-3 p-5">
+    <section className="card h-fit space-y-3 p-6">
       <h2 className="font-semibold">{t('qrLabel')}</h2>
       <ErrorBox message={qr.error ? errorText(qr.error) : ''} />
       {qr.data && (

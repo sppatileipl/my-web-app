@@ -1,7 +1,8 @@
 import { useState } from 'react';
+import { useFileViewer } from '../components/FileViewer';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, downloadFile, errorText } from '../lib/api';
+import { api, errorText } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { EquipmentUsage } from '../components/EquipmentUsage';
 import { Key } from '../i18n/translations';
@@ -47,6 +48,7 @@ const STATUS_BUTTON: Record<string, Key> = {
 };
 
 export function EquipmentDetailPage() {
+  const viewer = useFileViewer();
   const { t } = useAuth();
   const { id } = useParams();
   const navigate = useNavigate();
@@ -83,7 +85,7 @@ export function EquipmentDetailPage() {
       <Link to="/equipment" className="link-btn">← {t('back')}</Link>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold"><span className="font-mono">{e.equipmentCode}</span> · {e.name}</h1>
+          <h1 className="page-title"><span className="font-mono">{e.equipmentCode}</span> · {e.name}</h1>
           <div className="mt-2 flex flex-wrap gap-2">
             <EquipmentStatusBadge status={e.status} /><CalibrationBadge state={e.calibrationState} />
           </div>
@@ -105,7 +107,7 @@ export function EquipmentDetailPage() {
 
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="min-w-0 space-y-4 lg:col-span-2">
-          <section className="card p-5">
+          <section className="card p-6">
             <h2 className="mb-3 font-semibold">{t('details')}</h2>
             <dl className="grid gap-3 sm:grid-cols-2">
               {facts.map(([label, value]) => (
@@ -114,7 +116,7 @@ export function EquipmentDetailPage() {
             </dl>
           </section>
 
-          <section className="card space-y-3 p-5">
+          <section className="card space-y-3 p-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-semibold">{t('calibrationRecords')}</h2>
               {e.allowed.calibrate && <button className="btn-primary" onClick={() => setDialog({ kind: 'calibration' })}>{t('addCalibration')}</button>}
@@ -138,8 +140,8 @@ export function EquipmentDetailPage() {
                   <div className="flex flex-wrap items-center gap-3">
                     {c.certificate && (
                       <button className="link-btn break-all"
-                        onClick={() => task.mutate(() => downloadFile(`/equipment/${e.id}/calibrations/${c.id}/certificate`, c.certificate!.name))}>
-                        {t('download')}: {c.certificate.name}
+                        onClick={() => task.mutate(() => viewer.open(`/equipment/${e.id}/calibrations/${c.id}/certificate`, c.certificate!.name))}>
+                        {t('open')}: {c.certificate.name}
                       </button>
                     )}
                     {!c.certificate && !c.voided && e.allowed.calibrate && (
@@ -164,7 +166,7 @@ export function EquipmentDetailPage() {
             </ul>
           </section>
 
-          <section className="card space-y-3 p-5">
+          <section className="card space-y-3 p-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-semibold">{t('maintenanceRecords')}</h2>
               {e.allowed.maintain && <button className="btn-primary" onClick={() => setDialog({ kind: 'schedule' })}>{t('scheduleMaintenance')}</button>}
@@ -200,7 +202,7 @@ export function EquipmentDetailPage() {
 
           <EquipmentUsage equipmentId={e.id} />
 
-          <section className="card p-5">
+          <section className="card p-6">
             <h2 className="mb-3 font-semibold">{t('equipmentHistory')}</h2>
             <ol className="space-y-4 border-l-2 border-slate-200 pl-4">
               {e.events.map((ev) => (
@@ -284,7 +286,7 @@ function QrLabel({ equipment }: { equipment: EquipmentDetail }) {
     window.print();
   };
   return (
-    <section className="card h-fit space-y-3 p-5">
+    <section className="card h-fit space-y-3 p-6">
       <h2 className="font-semibold">{t('qrLabel')}</h2>
       <ErrorBox message={qr.error ? errorText(qr.error) : ''} />
       {qr.data && (

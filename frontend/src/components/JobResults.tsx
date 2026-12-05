@@ -34,6 +34,7 @@ export function JobResults({ job, onDirty, onSaved }: Props) {
   // Newer data replaces the screen only when nothing typed here would be lost.
   useEffect(() => {
     if (!dirtyRef.current) setState(toState(job));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new version may replace the screen
   }, [job.version]);
   useEffect(() => {
     if (!dirty) return;
@@ -57,7 +58,7 @@ export function JobResults({ job, onDirty, onSaved }: Props) {
   const name = (key: string) => job.parameters.find((p) => p.key === key)?.name ?? key;
 
   return (
-    <form className="card space-y-4 p-4" onSubmit={(e: FormEvent) => { e.preventDefault(); save.mutate(); }}>
+    <form className="card space-y-4 p-5" onSubmit={(e: FormEvent) => { e.preventDefault(); save.mutate(); }}>
       <div className="flex flex-wrap items-center gap-3">
         <h2 className="text-lg font-semibold">{t('results')}</h2>
         {!dirty && <>{t('overallVerdict')}: {job.verdict ? <VerdictBadge verdict={job.verdict} /> : '—'}</>}

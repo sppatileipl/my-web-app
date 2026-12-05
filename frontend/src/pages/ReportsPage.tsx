@@ -51,7 +51,7 @@ export function ReportsPage() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">{t('testReports')}</h1>
+        <h1 className="page-title">{t('testReports')}</h1>
         {can('reports.prepare') && <button className="btn-primary" onClick={() => setCreating(true)}>{t('newReport')}</button>}
       </div>
       <div className="card grid items-center gap-3 p-3 sm:grid-cols-4">

@@ -14,6 +14,9 @@ const schema = z.object({
   // Folder of the built frontend (frontend/dist). Leave unset in development and with Docker.
   SERVE_FRONTEND_DIR: z.string().optional(),
   UPLOAD_DIR: z.string().min(1).default('storage/uploads'),
+  // Requests per signed-in user. Raise them if busy users see 'Too many requests'.
+  API_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(10).default(600),
+  HEAVY_RATE_LIMIT_PER_5_MINUTES: z.coerce.number().int().min(1).default(30),
   MAX_UPLOAD_MB: z.coerce.number().int().min(1).max(50).default(10),
   // Fixed text of digital reports. Change it in .env to match the controlled report format.
   REPORT_COMPANY_NAME: z.string().max(150).default('ELCOM International PVT LTD'),

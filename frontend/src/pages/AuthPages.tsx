@@ -8,15 +8,15 @@ import { LanguageSwitch } from '../components/Layout';
 function AuthShell({ title, children }: { title: string; children: ReactNode }) {
   const { t } = useAuth();
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-900 p-4">
-      <div className="card w-full max-w-md p-6">
-        <header className="mb-5 border-b border-slate-200 pb-4 text-center">
+    <div className="flex min-h-screen items-center justify-center bg-gradient-to-b from-sky-50 via-[#f5f7fb] to-[#f5f7fb] p-4">
+      <div className="card w-full max-w-md p-8 shadow-lg shadow-slate-900/5">
+        <header className="mb-6 text-center">
           {/* The file is in frontend/public. Replace it there to change the logo. */}
-          <img src="/elcom-logo.png" alt="Elcom International" width={112} height={113} className="mx-auto" />
-          <div className="mt-3 text-xl font-bold text-sky-800">{t('appName')}</div>
+          <img src="/elcom-logo.png" alt="Elcom International" width={88} height={89} className="mx-auto" />
+          <div className="mt-4 text-lg font-semibold tracking-tight text-slate-900">{t('appName')}</div>
         </header>
         <div className="mb-5 flex items-center justify-between gap-3">
-          <h1 className="text-xl font-semibold">{title}</h1>
+          <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
           <LanguageSwitch />
         </div>
         {children}
@@ -133,5 +133,5 @@ export function ChangePasswordPage() {
   );
   return forced
     ? <AuthShell title={t('changePassword')}>{form}</AuthShell>
-    : <div className="card mx-auto max-w-md p-5"><h1 className="mb-4 text-xl font-semibold">{t('changePassword')}</h1>{form}</div>;
+    : <div className="card mx-auto max-w-md p-6"><h1 className="mb-4 text-xl font-semibold">{t('changePassword')}</h1>{form}</div>;
 }

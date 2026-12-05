@@ -19,13 +19,15 @@ export function HomePage() {
     queryFn: async () => (await api<{ data: Dashboard }>('/dashboard')).data,
   });
   const d = query.data;
-  const heading = 'text-lg font-semibold';
-  const grid = 'grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5';
+  // Compact: small group headings, dense rows of figures, charts three across on wide screens.
+  const heading = 'text-sm font-semibold text-slate-600';
+  const grid = 'grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-3';
+  const both = !!d?.jobs && !!d?.reports;
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">{t('dashboard')}</h1>
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h1 className="page-title">{t('dashboard')}</h1>
         <p className="text-sm text-slate-500">
           {t('welcome')}, {user!.fullName}{d ? ` · ${t('asOf')} ${showDate(d.asOf)}` : ''}
         </p>
@@ -34,7 +36,7 @@ export function HomePage() {
       {query.isLoading && <p className="text-slate-500">{t('loading')}</p>}
 
       {d?.requests && (
-        <section className="space-y-3">
+        <section className="space-y-2">
           <h2 className={heading}>{t('testRequests')}</h2>
           <div className={grid}>
             <Kpi label={t('stagePending')} value={d.requests.pending} to="/requests" />
@@ -42,19 +44,18 @@ export function HomePage() {
             <Kpi label={t('stageCompleted')} value={d.requests.completed} to="/requests" />
             <Kpi label={t('stageDelayed')} value={d.requests.delayed} alert />
             <Kpi label={t('stageRejected')} value={d.requests.rejected} to="/requests" />
+            {d.issuedReports !== undefined && <Kpi label={t('issuedReports')} value={d.issuedReports} to="/issued-reports" />}
           </div>
           <p className="text-xs text-slate-500">
             {t('awaitingDeptApproval')}: {d.requests.awaitingApproval} · {t('awaitingSample')}: {d.requests.awaitingSample}
             {' · '}{t('delayedHint')}
           </p>
-          {d.issuedReports !== undefined && (
-            <div className="max-w-xs"><Kpi label={t('issuedReports')} value={d.issuedReports} to="/issued-reports" /></div>
-          )}
         </section>
       )}
 
+      <div className={both ? 'grid gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]' : 'space-y-5'}>
       {d?.jobs && (
-        <section className="space-y-3">
+        <section className="space-y-2">
           <h2 className={heading}>{t('testJobs')}</h2>
           <div className={grid}>
             {d.jobs.mine !== null && <Kpi label={t('myOpenJobs')} value={d.jobs.mine} to="/test-jobs" />}
@@ -68,7 +69,7 @@ export function HomePage() {
       )}
 
       {d?.reports && (
-        <section className="space-y-3">
+        <section className="space-y-2">
           <h2 className={heading}>{t('testReports')}</h2>
           <div className={grid}>
             <Kpi label={t('awaitingFinalApproval')} value={d.reports.awaitingApproval} to="/reports" />
@@ -76,15 +77,16 @@ export function HomePage() {
           </div>
         </section>
       )}
+      </div>
 
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {d?.requests && (
-          <ChartCard title={t('requestsPerMonth')} hint={t('requestsPerMonthHint')} category="name" categoryLabel={t('month')}
+          <ChartCard compact title={t('requestsPerMonth')} hint={t('requestsPerMonthHint')} category="name" categoryLabel={t('month')}
             data={d.requests.monthly.map((m) => ({ name: monthLabel(m.month, lang), count: m.count }))}
             series={[{ key: 'count', label: t('testRequests'), color: COLORS.blue }]} />
         )}
         {d?.jobs && (
-          <ChartCard title={t('resultTrend')} category="name" categoryLabel={t('month')} stacked
+          <ChartCard compact title={t('resultTrend')} category="name" categoryLabel={t('month')} stacked
             data={d.jobs.trend.map((m) => ({ ...m, name: monthLabel(m.month, lang) }))}
             series={[
               { key: 'other', label: t('otherResults'), color: COLORS.blue },
@@ -92,19 +94,19 @@ export function HomePage() {
             ]} />
         )}
         {!!d?.requests?.departments.length && (
-          <ChartCard title={t('requestsByDepartment')} hint={t('allSubmittedHint')} category="department"
+          <ChartCard compact title={t('requestsByDepartment')} hint={t('allSubmittedHint')} category="department"
             categoryLabel={t('department')} horizontal data={d.requests.departments}
             series={[{ key: 'total', label: t('testRequests'), color: COLORS.blue }]} />
         )}
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
         {!!d?.requests?.attention.length && (
           <section className="card p-4">
             <h2 className="font-semibold">{t('delayedRequests')}</h2>
             <ul className="mt-2 divide-y divide-slate-100 text-sm">
               {d.requests.attention.map((r) => (
-                <li key={r.id} className="flex flex-wrap justify-between gap-2 py-2">
+                <li key={r.id} className="flex flex-wrap justify-between gap-2 py-1.5">
                   <span><Link className="link-btn" to={`/requests/${r.id}`}>{r.requestNumber}</Link> {r.projectName}
                     <span className="text-slate-500"> · {r.department}</span></span>
                   <span className="text-red-700">{t('requiredBy')} {showDate(r.requiredDate)}</span>
@@ -123,7 +125,7 @@ export function HomePage() {
             </p>
             <ul className="mt-2 divide-y divide-slate-100 text-sm">
               {d.equipment.items.map((i) => (
-                <li key={`${i.kind}-${i.id}`} className="flex flex-wrap justify-between gap-2 py-2">
+                <li key={`${i.kind}-${i.id}`} className="flex flex-wrap justify-between gap-2 py-1.5">
                   <span><Link className="link-btn" to={`/equipment/${i.id}`}>{i.code}</Link> {i.name}
                     <span className="text-slate-500"> · {t(i.kind === 'CALIBRATION' ? 'calibration' : 'maintenance')}</span></span>
                   <span className={i.stage === 'OVERDUE' ? 'font-medium text-red-700' : 'text-slate-700'}>
@@ -138,9 +140,11 @@ export function HomePage() {
       </div>
 
       {d?.requests && REQUEST_VIEW.some(can) && (
-        <section className="card space-y-2 p-4">
-          <h2 className="font-semibold">{t('exportMyRequests')}</h2>
-          <p className="text-xs text-slate-500">{t('exportMyRequestsHint')}</p>
+        <section className="card flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+          <div>
+            <h2 className="text-sm font-semibold">{t('exportMyRequests')}</h2>
+            <p className="text-xs text-slate-500">{t('exportMyRequestsHint')}</p>
+          </div>
           <ExportButtons dataset="requests" />
         </section>
       )}

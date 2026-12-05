@@ -78,8 +78,8 @@ function RegisterForm({ requests, initialId }: { requests: Receivable[]; initial
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <h1 className="text-2xl font-semibold">{t('registerSample')}</h1>
-      <form className="card grid gap-4 p-5 sm:grid-cols-2" onSubmit={submit}>
+      <h1 className="page-title">{t('registerSample')}</h1>
+      <form className="card grid gap-4 p-6 sm:grid-cols-2" onSubmit={submit}>
         <div className="sm:col-span-2"><ErrorBox message={save.error ? errorText(save.error) : ''} /></div>
         <div className="sm:col-span-2">
           <Field label={t('testRequest')}>

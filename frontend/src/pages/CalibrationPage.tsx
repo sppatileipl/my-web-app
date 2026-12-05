@@ -1,7 +1,8 @@
 import { useState } from 'react';
+import { useFileViewer } from '../components/FileViewer';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, downloadFile, errorText, fetchAll, Page, qs } from '../lib/api';
+import { api, errorText, fetchAll, Page, qs } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { downloadCsv } from '../lib/csv';
 import { showDate } from '../lib/requests';
@@ -17,6 +18,7 @@ const ATTENTION = ['OVERDUE', 'FAILED', 'RECALIBRATION_REQUIRED', 'NOT_CALIBRATE
 
 /** Calibration management: what is due, and the register of all records. */
 export function CalibrationPage() {
+  const viewer = useFileViewer();
   const { t, can } = useAuth();
   const client = useQueryClient();
   const [adding, setAdding] = useState(false);
@@ -51,7 +53,7 @@ export function CalibrationPage() {
   });
   const download = useMutation({
     mutationFn: (c: CalibrationRow) =>
-      downloadFile(`/equipment/${c.equipment.id}/calibrations/${c.id}/certificate`, c.certificate!.name),
+      viewer.open(`/equipment/${c.equipment.id}/calibrations/${c.id}/certificate`, c.certificate!.name),
   });
 
   const due = (alerts.data?.calibration ?? [])
@@ -68,7 +70,7 @@ export function CalibrationPage() {
     { key: 'due', label: t('nextDueDate'), render: (c) => (c.nextDueDate ? showDate(c.nextDueDate) : '—') },
     { key: 'certificate', label: t('certificate'), render: (c) => (
       <><div>{c.certificateNumber}</div>
-        {c.certificate && <button className="link-btn" onClick={() => download.mutate(c)}>{t('download')}</button>}</>) },
+        {c.certificate && <button className="link-btn" onClick={() => download.mutate(c)}>{t('open')}</button>}</>) },
     { key: 'agency', label: t('agency'), render: (c) => c.agency },
   ];
 
@@ -76,7 +78,7 @@ export function CalibrationPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">{t('calibration')}</h1>
+        <h1 className="page-title">{t('calibration')}</h1>
         {can('equipment.calibrate') && <button className="btn-primary" onClick={() => setAdding(true)}>{t('addCalibration')}</button>}
       </div>
       <ErrorBox message={failure ? errorText(failure) : ''} />

@@ -70,11 +70,11 @@ export function EquipmentImportPage() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">{t('importEquipment')}</h1>
+        <h1 className="page-title">{t('importEquipment')}</h1>
         <Link to="/equipment" className="btn-secondary">{t('equipment')}</Link>
       </div>
 
-      <div className="card space-y-3 p-4">
+      <div className="card space-y-3 p-5">
         <ul className="list-disc space-y-1 pl-5 text-sm text-slate-600">
           <li>{t('importHintTemplate')}</li>
           <li>{t('importHintDates')}</li>
@@ -99,7 +99,7 @@ export function EquipmentImportPage() {
       {preview.isPending && <p className="text-slate-500">{t('loading')}</p>}
 
       {commit.data && (
-        <div role="status" className="card border-green-300 bg-green-50 p-4 text-green-800">
+        <div role="status" className="card border-green-300 bg-green-50 p-5 text-green-800">
           {t('importDone')}: {t('equipment')} {commit.data.equipment}, {t('calibration')} {commit.data.calibrations}.{' '}
           <Link to="/equipment" className="link-btn">{t('open')}</Link>
         </div>
@@ -107,7 +107,7 @@ export function EquipmentImportPage() {
 
       {data && !commit.data && (
         <>
-          <div className="card flex flex-wrap items-center justify-between gap-3 p-4">
+          <div className="card flex flex-wrap items-center justify-between gap-3 p-5">
             <p>
               {t('importRows')}: <b>{data.totals.rows}</b> · {t('importValid')}: <b>{data.totals.valid}</b> ·{' '}
               {t('importInvalid')}: <b className={data.totals.invalid ? 'text-red-700' : ''}>{data.totals.invalid}</b> ·{' '}

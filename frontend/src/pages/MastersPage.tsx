@@ -33,7 +33,7 @@ export function MastersPage() {
   const [kind, setKind] = useState<Kind>('products');
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">{t('masters')}</h1>
+      <h1 className="page-title">{t('masters')}</h1>
       <div className="flex gap-2">
         {(['products', 'customers'] as const).map((k) => (
           <button key={k} aria-pressed={kind === k} className={kind === k ? 'btn-primary' : 'btn-secondary'} onClick={() => setKind(k)}>{t(k)}</button>

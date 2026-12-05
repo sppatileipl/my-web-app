@@ -18,7 +18,7 @@ export function MyWorkPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h1 className="text-2xl font-semibold">{t('myWork')}</h1>
+          <h1 className="page-title">{t('myWork')}</h1>
           <p className="text-sm text-slate-500">{t('myWorkNote')}</p>
         </div>
         <button type="button" className="btn-secondary" disabled={work.isFetching} onClick={() => work.refetch()}>

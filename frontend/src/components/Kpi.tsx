@@ -5,12 +5,12 @@ export function Kpi({ label, value, to, alert }: { label: string; value: number 
   const warn = alert && Number(value) > 0;
   const body = (
     <>
-      <span className="block text-sm text-slate-600">{label}</span>
-      <span className={`block text-2xl font-semibold ${warn ? 'text-red-700' : ''}`}>
+      <span className="block text-xs font-medium leading-snug text-slate-500">{label}</span>
+      <span className={`mt-1 block text-2xl font-semibold tracking-tight ${warn ? 'text-red-700' : 'text-slate-900'}`}>
         {warn && <span aria-hidden="true">⚠ </span>}{value}
       </span>
     </>
   );
-  const style = `card block border-l-4 p-4 ${warn ? 'border-l-red-600 bg-red-50/40' : 'border-l-sky-700'}`;
-  return to ? <Link to={to} className={`${style} transition hover:shadow-md`}>{body}</Link> : <div className={style}>{body}</div>;
+  const style = `card block px-4 py-3 ${warn ? '!border-red-200 bg-red-50/60' : ''}`;
+  return to ? <Link to={to} className={`${style} transition hover:border-sky-200 hover:shadow-md`}>{body}</Link> : <div className={style}>{body}</div>;
 }

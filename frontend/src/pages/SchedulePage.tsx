@@ -50,7 +50,7 @@ export function SchedulePage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">{t('schedule')}</h1>
+      <h1 className="page-title">{t('schedule')}</h1>
       <div className="card flex flex-wrap items-center gap-3 p-3">
         <button className="btn-secondary" onClick={() => go(shiftMonth(month, -1))}>{t('previous')}</button>
         <strong className="min-w-40 text-center">{title}</strong>
@@ -93,7 +93,7 @@ export function SchedulePage() {
           })}
         </div>
       </div>
-      <div className="card space-y-2 p-4">
+      <div className="card space-y-2 p-5">
         <h2 className="font-semibold">{showDate(selected)}</h2>
         {!on(selected).length && <p className="text-sm text-slate-500">{t('noRecords')}</p>}
         {on(selected).map((j) => (

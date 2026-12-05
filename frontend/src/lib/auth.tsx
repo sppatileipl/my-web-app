@@ -41,6 +41,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     setSessionLostHandler(drop);
     refreshSession().then(accept).catch(() => {}).finally(() => setReady(true));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once, when the app starts
   }, []);
 
   const value: Ctx = {

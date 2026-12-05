@@ -1,7 +1,8 @@
 /** Check points and files of a job. */
+import { useFileViewer } from './FileViewer';
 import { ChangeEvent, FormEvent, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { api, downloadFile, errorText } from '../lib/api';
+import { api, errorText } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { showDate } from '../lib/requests';
 import { todayInput } from '../lib/equipment';
@@ -29,7 +30,7 @@ export function JobCheckPoints({ job, locked, onChanged }: Props) {
   const busy = add.isPending || remove.isPending;
 
   return (
-    <div className="card space-y-3 p-4">
+    <div className="card space-y-3 p-5">
       <h2 className="text-lg font-semibold">{t('checkPoints')}</h2>
       <p className="text-sm text-slate-600">{t('checkPointHint')}</p>
       {job.logs.length > 0 && (
@@ -80,6 +81,7 @@ export function JobCheckPoints({ job, locked, onChanged }: Props) {
 }
 
 export function JobFiles({ job, locked, onChanged }: Props) {
+  const viewer = useFileViewer();
   const { t } = useAuth();
   const upload = useMutation({
     mutationFn: (files: File[]) => {
@@ -94,7 +96,7 @@ export function JobFiles({ job, locked, onChanged }: Props) {
     onSuccess: onChanged,
   });
   const download = useMutation({
-    mutationFn: (a: { id: number; name: string }) => downloadFile(`/test-jobs/${job.id}/attachments/${a.id}`, a.name),
+    mutationFn: (a: { id: number; name: string }) => viewer.open(`/test-jobs/${job.id}/attachments/${a.id}`, a.name),
   });
   const choose = (e: ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
@@ -104,7 +106,7 @@ export function JobFiles({ job, locked, onChanged }: Props) {
   const failure = upload.error ?? remove.error ?? download.error;
 
   return (
-    <div className="card space-y-3 p-4">
+    <div className="card space-y-3 p-5">
       <h2 className="text-lg font-semibold">{t('resultFiles')}</h2>
       {!job.attachments.length && <p className="text-sm text-slate-500">{t('noRecords')}</p>}
       {job.attachments.map((a) => (

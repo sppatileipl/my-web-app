@@ -89,7 +89,7 @@ function Job({ job, reload }: { job: JobDetail; reload: () => Promise<unknown> }
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="font-mono text-2xl font-semibold">{job.jobNumber}</h1>
+          <h1 className="page-title font-mono">{job.jobNumber}</h1>
           <JobStatusBadge status={job.status} />
           <span>{job.testName}</span>
         </div>
@@ -116,12 +116,12 @@ function Job({ job, reload }: { job: JobDetail; reload: () => Promise<unknown> }
       {job.calibrationLapsed && <ErrorBox message={t('calibrationLapsedWarning')} />}
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <dl className="card grid gap-3 p-4 text-sm sm:grid-cols-2 lg:col-span-2">
+        <dl className="card grid gap-3 p-5 text-sm sm:grid-cols-2 lg:col-span-2">
           {facts.map(([label, value]) => (
             <div key={label}><dt className="text-slate-500">{label}</dt><dd className="whitespace-pre-line">{value}</dd></div>
           ))}
         </dl>
-        <div className="card space-y-3 p-4 text-sm">
+        <div className="card space-y-3 p-5 text-sm">
           <h2 className="text-lg font-semibold">{t('testTimer')}</h2>
           <p><span className="font-mono text-2xl">{duration(job.timer.totalSeconds)}</span> {t('hoursMinutes')}
             {job.timer.running && <span className="ml-2 font-semibold text-emerald-700">● {t('timerRunning')}</span>}</p>
@@ -139,7 +139,7 @@ function Job({ job, reload }: { job: JobDetail; reload: () => Promise<unknown> }
         </div>
       </div>
 
-      <div className="card overflow-x-auto p-4">
+      <div className="card overflow-x-auto p-5">
         <h2 className="mb-2 text-lg font-semibold">{t('equipment')}</h2>
         {!job.equipment.length ? <p className="text-sm text-slate-500">{t('noRecords')}</p> : (
           <table className="min-w-full text-sm">
@@ -168,7 +168,7 @@ function Job({ job, reload }: { job: JobDetail; reload: () => Promise<unknown> }
       <JobFiles job={job} locked={locked} onChanged={changed} />
       <ReportLinks jobId={job.id} />
 
-      <div className="card space-y-2 p-4 text-sm">
+      <div className="card space-y-2 p-5 text-sm">
         <h2 className="text-lg font-semibold">{t('history')}</h2>
         {job.events.map((e) => (
           <div key={e.id} className="border-t border-slate-100 pt-2">

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
 import { GlobalSearch } from './GlobalSearch';
@@ -52,7 +52,10 @@ export function Layout() {
             <UserMenu />
           </div>
         </header>
-        <main className="mx-auto max-w-screen-2xl p-4 md:p-6"><Outlet /></main>
+        <main className="mx-auto max-w-screen-2xl p-4 md:p-6">
+          {/* The menu stays visible while a page's code downloads. */}
+          <Suspense fallback={<div className="p-8 text-center text-slate-500">{t('loading')}</div>}><Outlet /></Suspense>
+        </main>
       </div>
     </div>
   );

@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
+import { useFileViewer } from '../components/FileViewer';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, downloadFile, errorText } from '../lib/api';
+import { api, errorText } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { Key } from '../i18n/translations';
 import {
@@ -17,6 +18,7 @@ const ACTION_LABEL: Record<Action, Key> = {
 const NEEDS_REASON: Action[] = ['reject', 'send_back', 'cancel'];
 
 export function RequestDetailPage() {
+  const viewer = useFileViewer();
   const { t } = useAuth();
   const { id } = useParams();
   const navigate = useNavigate();
@@ -66,7 +68,7 @@ export function RequestDetailPage() {
       <Link to="/requests" className="link-btn">← {t('back')}</Link>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="font-mono text-2xl font-semibold">{r.requestNumber}</h1>
+          <h1 className="page-title font-mono">{r.requestNumber}</h1>
           <p className="text-slate-600">{r.projectName}</p>
           <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
             <RequestStatusBadge status={r.status} />
@@ -96,7 +98,7 @@ export function RequestDetailPage() {
 
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
-          <section className="card p-5">
+          <section className="card p-6">
             <h2 className="mb-3 font-semibold">{t('details')}</h2>
             <dl className="grid gap-3 sm:grid-cols-2">
               {facts.map(([label, value]) => (
@@ -113,7 +115,7 @@ export function RequestDetailPage() {
 
           <RequestSamples requestId={r.id} requestStatus={r.status} />
 
-          <section className="card space-y-3 p-5">
+          <section className="card space-y-3 p-6">
             <h2 className="font-semibold">{t('attachments')}</h2>
             {!r.attachments.length && <p className="text-sm text-slate-500">{t('noRecords')}</p>}
             <ul className="divide-y divide-slate-100">
@@ -121,7 +123,7 @@ export function RequestDetailPage() {
                 <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
                   <span className="min-w-0 break-all">{a.name} <span className="text-slate-500">({showSize(a.sizeBytes)} · {a.uploadedBy})</span></span>
                   <span className="flex gap-3">
-                    <button className="link-btn" onClick={() => task.mutate(() => downloadFile(`/test-requests/${r.id}/attachments/${a.id}`, a.name))}>{t('download')}</button>
+                    <button className="link-btn" onClick={() => task.mutate(() => viewer.open(`/test-requests/${r.id}/attachments/${a.id}`, a.name))}>{t('open')}</button>
                     {r.allowed.edit && (
                       <button className="link-btn !text-red-700"
                         onClick={() => window.confirm(`${t('remove')}: ${a.name}\n${t('confirmAction')}`)
@@ -147,7 +149,7 @@ export function RequestDetailPage() {
             )}
           </section>
 
-          <section className="card space-y-3 p-5">
+          <section className="card space-y-3 p-6">
             <h2 className="font-semibold">{t('comments')}</h2>
             {r.comments.map((c) => (
               <div key={c.id} className="rounded-md bg-slate-50 p-3 text-sm">
@@ -171,7 +173,7 @@ export function RequestDetailPage() {
           </section>
         </div>
 
-        <section className="card h-fit p-5">
+        <section className="card h-fit p-6">
           <h2 className="mb-3 font-semibold">{t('history')}</h2>
           <ol className="space-y-4 border-l-2 border-slate-200 pl-4">
             {r.history.map((h) => (
