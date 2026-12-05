@@ -35,7 +35,7 @@ Both `package-lock.json` files are committed; use `npm ci` for repeatable instal
 | Global search, "My work", workflow, UI | `docs/SEARCH-MYWORK.md`, `docs/WORKFLOW-CHANGE.md`, `docs/FASTER-WORKFLOW.md`, `docs/UI-POLISH.md` |
 
 ## Run on Windows without Docker
-Needs Node.js 20 or 22 LTS and PostgreSQL 16. Extract to `C:\Software_project\TestLab Management System`.
+Needs Node.js 22.12 or newer (22 or 24 LTS) and PostgreSQL 16. Extract to `C:\Software_project\TestLab Management System`.
 
 1. In `psql` as the postgres user:
    ```sql
